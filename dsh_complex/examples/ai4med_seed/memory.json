@@ -1,0 +1,10 @@
+{
+  "leakage_checklist_v1": {
+    "domain": "biomed",
+    "text": "Biomedical anti-leakage invariants: (1) Medical imaging and EHR require GroupKFold by patient_id or visit_root rather than slice-level random splits; (2) Small-molecule ADMET requires Bemis-Murcko scaffold splits; (3) Single-cell transcriptomics requires donor/batch-aware splits and per-fold HVG selection; (4) Global normalization before splitting inflates local validation and regresses on held-out test sets."
+  },
+  "numerical_stability_v1": {
+    "domain": "biomed",
+    "text": "Numerical stability recovery for biomedical training: when NaN or Inf loss appears under mixed precision, clamp logits before log-softmax/BCE, switch unstable reduction layers to fp32, verify missing-value imputation before tensor conversion, and apply gradient clipping (max_norm=1.0)."
+  }
+}

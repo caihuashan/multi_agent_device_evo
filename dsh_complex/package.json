@@ -1,0 +1,36 @@
+{
+  "name": "ai4med-dsh-resources",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "bin": {
+    "ai4med-dsh-resources": "./cli.mjs"
+  },
+  "exports": {
+    ".": "./plugin.mjs",
+    "./bundle": "./lib/bundle.mjs",
+    "./diagnostics": "./lib/diagnostics.mjs",
+    "./hooks": "./lib/hooks.mjs",
+    "./subagents": "./lib/subagents.mjs",
+    "./policy": "./lib/policy.mjs",
+    "./memory": "./modules/memory.mjs",
+    "./search": "./modules/search.mjs",
+    "./trajectories": "./modules/trajectories.mjs",
+    "./summarize": "./modules/summarize.mjs",
+    "./induction": "./modules/induction.mjs",
+    "./wiki": "./modules/wiki.mjs",
+    "./structure": "./modules/structure.mjs",
+    "./web-evidence": "./modules/web_evidence.mjs"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.mjs"
+  },
+  "dependencies": {
+    "@deepseek-ai/dsh": "0.1.0-rc.7",
+    "@deepseek-ai/dsh-compaction-tool-result-pruner": "0.1.0-rc.7",
+    "@deepseek-ai/dsh-llm": "0.1.0-rc.7",
+    "@deepseek-ai/dsh-skill": "0.1.0-rc.7",
+    "@deepseek-ai/dsh-subagent": "0.1.0-rc.7",
+    "@deepseek-ai/dsh-tools": "0.1.0-rc.7"
+  }
+}

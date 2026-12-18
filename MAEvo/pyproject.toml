@@ -1,0 +1,20 @@
+[build-system]
+requires = ["setuptools>=65"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "maevo"
+version = "0.1.0"
+description = "Standalone versioned multi-agent DAG evolution"
+requires-python = ">=3.11"
+dependencies = []
+
+[project.optional-dependencies]
+openai = ["openai>=1.40"]
+anthropic = ["anthropic>=0.40"]
+
+[project.scripts]
+maevo = "maevo.__main__:main"
+
+[tool.setuptools]
+packages = ["maevo"]

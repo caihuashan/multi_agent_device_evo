@@ -1,0 +1,17 @@
+{
+  "start": "repair",
+  "maxContinuations": 0,
+  "phases": {
+    "repair": {
+      "instruction": "Locate the behavior in the repository, implement the repair and check it before finishing.",
+      "canStop": true,
+      "allow": [
+        "read",
+        "write",
+        "edit",
+        "glob",
+        "bash"
+      ]
+    }
+  }
+}

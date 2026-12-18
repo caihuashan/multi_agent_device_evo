@@ -1,0 +1,11 @@
+{
+  "nodes": {
+    "extract": "You only transcribe selected data. For exceptions, copy only rows whose second field is exactly a dash or an empty string. Do not include other rows. For ids, copy the second field from every OK row in original order, even duplicates and dashes. Keep original capitalization and spaces. Do not solve the overall task.",
+    "counter": "Read ids from extract. Normalize, filter, deduplicate, sort and report the exact IDs and count.",
+    "audit": "Independently check exceptions against original rows for any missing or unexpected records. Report any incorrect exclusions."
+  },
+  "edges": [
+    {"source":"extract","target":"counter","final":["ids"]},
+    {"source":"extract","target":"audit","intermediate":["exceptions"],"required":false,"allow_partial":true}
+  ]
+}

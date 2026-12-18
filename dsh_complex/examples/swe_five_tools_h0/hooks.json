@@ -1,0 +1,13 @@
+{
+  "postToolTriggers": [
+    {
+      "id": "command_not_found",
+      "onTools": [
+        "bash"
+      ],
+      "onErrorOnly": true,
+      "matchOutputRegex": "command not found",
+      "steerMessage": "Check the repository\u2019s test instructions and the available environment before retrying the command."
+    }
+  ]
+}

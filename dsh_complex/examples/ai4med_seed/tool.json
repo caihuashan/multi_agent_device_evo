@@ -1,0 +1,61 @@
+{
+  "guidance": {
+    "diag_tabular_schema": "Inspect dataset columns, missingness rates, and target distribution in read-only mode before editing code.",
+    "diag_split_overlap": "Verify zero group/patient/donor overlap between train and validation CSV files.",
+    "run_micro_probe": "Run a fast budgeted validation probe with an explicit falsifiable hypothesis before full submission.",
+    "subagent_leakage_critic": "Mandatory independent clean-room audit required before submit_candidate.",
+    "submit_candidate": "Submit only after both run_micro_probe and subagent_leakage_critic succeed.",
+    "res_search": "Query verified internal notes, pitfall warnings, and external transfer hypotheses (treat transfer_hypothesis entries as unverified until micro-probed)."
+  },
+  "lookups": {
+    "res_biomed_priors": {
+      "description": "Lookup standard split protocols and metric conventions by biomedical modality (ehr, imaging, genomics, admet).",
+      "entries": {
+        "ehr": "GroupKFold on patient_id; calibrate probabilities and check AUROC + AUPRC under class imbalance.",
+        "imaging": "GroupKFold on patient_id or study_id; keep augmentation train-only and aggregate slice predictions per patient.",
+        "genomics": "Donor or batch stratified split; compute HVG selection and library-size normalization strictly within training folds.",
+        "admet": "Bemis-Murcko scaffold split; combine topological fingerprints with calibrated gradient boosting or GNN ensembles."
+      }
+    }
+  },
+  "diagnostics": {
+    "diag_tabular_schema": {
+      "description": "Read-only CSV/TSV schema, row count, missingness rate, and sample value inspector.",
+      "parameters": {
+        "csv_path": {
+          "type": "string",
+          "required": true,
+          "description": "Relative workspace path to a CSV or TSV file outside evaluation/."
+        },
+        "delimiter": {
+          "type": "string",
+          "description": "Optional single-character delimiter (defaults to comma, or tab for .tsv)."
+        }
+      },
+      "timeoutSec": 15,
+      "pythonCode": "import csv, json, sys\nparams = json.loads(sys.argv[1])\npath = params['csv_path']\ndelim = params.get('delimiter') or ('\\t' if path.endswith('.tsv') else ',')\nwith open(path, 'r', encoding='utf-8') as f:\n    reader = csv.DictReader(f, delimiter=delim)\n    cols = reader.fieldnames or []\n    rows = 0\n    missing = {c: 0 for c in cols}\n    samples = {c: [] for c in cols}\n    for row in reader:\n        rows += 1\n        for c in cols:\n            v = (row.get(c) or '').strip()\n            if v == '' or v.lower() in ('na', 'nan', 'null', 'none'):\n                missing[c] += 1\n            elif len(samples[c]) < 3 and v not in samples[c]:\n                samples[c].append(v)\nprint(json.dumps({'path': path, 'rows': rows, 'columns': cols, 'missing_counts': missing, 'samples': samples}))\n"
+    },
+    "diag_split_overlap": {
+      "description": "Read-only entity/group overlap verifier between train and validation CSV/TSV manifests.",
+      "parameters": {
+        "train_path": {
+          "type": "string",
+          "required": true,
+          "description": "Relative path to training manifest CSV/TSV."
+        },
+        "val_path": {
+          "type": "string",
+          "required": true,
+          "description": "Relative path to validation manifest CSV/TSV."
+        },
+        "group_col": {
+          "type": "string",
+          "required": true,
+          "description": "Entity grouping column name (e.g., patient_id, donor_id, scaffold)."
+        }
+      },
+      "timeoutSec": 15,
+      "pythonCode": "import csv, json, sys\nparams = json.loads(sys.argv[1])\ncol = params['group_col']\ndef load_ids(p):\n    delim = '\\t' if p.endswith('.tsv') else ','\n    with open(p, 'r', encoding='utf-8') as f:\n        r = csv.DictReader(f, delimiter=delim)\n        if col not in (r.fieldnames or []):\n            raise ValueError(f'Missing column {col} in {p}')\n        return { (row.get(col) or '').strip() for row in r if (row.get(col) or '').strip() }\ntrain_ids = load_ids(params['train_path'])\nval_ids = load_ids(params['val_path'])\noverlap = sorted(train_ids & val_ids)\nprint(json.dumps({'group_col': col, 'train_groups': len(train_ids), 'val_groups': len(val_ids), 'overlap_count': len(overlap), 'overlap_examples': overlap[:5]}))\n"
+    }
+  }
+}

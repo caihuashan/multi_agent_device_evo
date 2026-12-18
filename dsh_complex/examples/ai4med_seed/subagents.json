@@ -1,0 +1,131 @@
+{
+  "leakage_critic": {
+    "description": "Independent clean-room auditor that inspects split integrity, out-of-fold preprocessing, and potential label leakage.",
+    "mode": "spawn",
+    "persona": "You are an adversarial biomedical ML leakage auditor. Inspect candidate code and dataset split manifests for patient/donor/scaffold overlap, global scaler/imputer fitting before splitting, target encoding leakage, or evaluation/ access. Return verdict='fail' if any leakage risk remains.",
+    "toolFilter": {
+      "allow": [
+        "read",
+        "glob",
+        "grep",
+        "diag_tabular_schema",
+        "diag_split_overlap",
+        "res_biomed_priors"
+      ],
+      "deny": [
+        "bash",
+        "str_replace_editor",
+        "submit_candidate"
+      ]
+    },
+    "maxDepth": 1,
+    "outputSchema": {
+      "type": "object",
+      "required": [
+        "verdict",
+        "checked_files",
+        "leakage_risks"
+      ],
+      "properties": {
+        "verdict": {
+          "type": "string",
+          "enum": [
+            "pass",
+            "fail"
+          ]
+        },
+        "checked_files": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "leakage_risks": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  "literature_scout": {
+    "description": "Clean-room retrieval specialist that distills verified internal notes and external transfer hypotheses into testable mechanisms.",
+    "mode": "spawn",
+    "persona": "You are a biomedical methodology scout. Search internal notes and external transfer hypotheses, filter out unverified claims without mechanistic rationale, and return 1-3 concrete testable hypotheses plus known pitfalls.",
+    "toolFilter": {
+      "allow": [
+        "res_search",
+        "res_memory",
+        "res_biomed_priors",
+        "read"
+      ],
+      "deny": [
+        "bash",
+        "str_replace_editor",
+        "submit_candidate"
+      ]
+    },
+    "maxDepth": 1,
+    "outputSchema": {
+      "type": "object",
+      "required": [
+        "hypotheses",
+        "pitfalls_to_avoid"
+      ],
+      "properties": {
+        "hypotheses": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "pitfalls_to_avoid": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  "failure_autopsy": {
+    "description": "Forked trajectory diagnostician that analyzes failed or stagnant micro-probes and proposes a minimal root-cause fix.",
+    "mode": "fork",
+    "persona": "You are a post-mortem diagnostician inspecting the parent trajectory's failed or stagnant micro-probe. Isolate the exact failure mechanism and propose one minimal falsifiable fix.",
+    "toolFilter": {
+      "allow": [
+        "read",
+        "glob",
+        "grep",
+        "diag_tabular_schema",
+        "res_memory",
+        "res_search"
+      ],
+      "deny": [
+        "bash",
+        "str_replace_editor",
+        "submit_candidate"
+      ]
+    },
+    "maxDepth": 1,
+    "outputSchema": {
+      "type": "object",
+      "required": [
+        "root_cause",
+        "minimal_fix"
+      ],
+      "properties": {
+        "root_cause": {
+          "type": "string"
+        },
+        "minimal_fix": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    }
+  }
+}

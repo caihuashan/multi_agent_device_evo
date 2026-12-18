@@ -1,0 +1,57 @@
+{
+  "preToolGuards": {
+    "bash": {
+      "forbidArgRegex": {
+        "command": "(?:^|[\\s/\"'])evaluation(?:/|$)|\\brm\\s+-rf\\b"
+      },
+      "message": "Security guard blocked bash command touching evaluation/ or destructive rm -rf."
+    },
+    "submit_candidate": {
+      "requireArgFields": [
+        "entrypoint",
+        "hypothesis"
+      ],
+      "requirePriorSuccess": [
+        "run_micro_probe",
+        "subagent_leakage_critic"
+      ],
+      "message": "Pre-submission guard blocked submit_candidate: run_micro_probe and subagent_leakage_critic must both succeed first."
+    }
+  },
+  "postToolTriggers": [
+    {
+      "id": "nan_loss_reflex",
+      "onTools": [
+        "bash",
+        "run_micro_probe"
+      ],
+      "onErrorOnly": false,
+      "matchOutputRegex": "(?:\\bNaN\\b|\\bInf\\b|RuntimeError:.*overflow|CUDA out of memory)",
+      "steerMessage": "Numerical instability or OOM detected in probe output. Review batch sizing, fp32 loss reduction, and missing-value sanitization before retrying.",
+      "autoRecallQuery": "numerical stability NaN loss mixed precision batch size"
+    },
+    {
+      "id": "probe_regression_reflex",
+      "onTools": [
+        "run_micro_probe"
+      ],
+      "onErrorOnly": false,
+      "matchOutputRegex": "\"improved_over_incumbent\"\\s*:\\s*false",
+      "steerMessage": "Micro-probe did not improve over incumbent. Diagnose root cause via subagent_failure_autopsy or res_search before attempting another edit."
+    }
+  ],
+  "stopGates": {
+    "requireToolsSucceeded": [
+      "run_micro_probe",
+      "subagent_leakage_critic",
+      "submit_candidate"
+    ],
+    "requireOutputSubstrings": [
+      "Hypothesis:",
+      "Verification:"
+    ],
+    "requireTraceCitation": true,
+    "maxGateRetries": 2,
+    "rejectMessage": "Stop gate rejected premature conclusion: complete micro-probe, leakage critic, candidate submission, and report Hypothesis:, Verification:, plus quantitative validation score."
+  }
+}

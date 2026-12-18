@@ -1,0 +1,48 @@
+[
+  {
+    "id": "agent-default-model",
+    "config": {
+      "provider": "copilot-proxy",
+      "model": "claude-sonnet-4.5"
+    }
+  },
+  {
+    "id": "llm-pi-ai",
+    "config": {
+      "providers": {
+        "copilot-proxy": {
+          "displayName": "Copilot API Reverse Proxy",
+          "api": "openai-completions",
+          "baseURL": "http://127.0.0.1:4141/v1",
+          "apiKeyEnv": "OPENAI_API_KEY",
+          "reasoning": "off",
+          "streamIdleTimeoutMs": 300000,
+          "models": [
+            {
+              "id": "claude-sonnet-4.5",
+              "name": "Claude Sonnet 4.5",
+              "contextWindow": 200000,
+              "maxTokens": 4096,
+              "reasoningEfforts": false
+            }
+          ]
+        }
+      }
+    }
+  },
+  { "id": "session-title-llm", "disabled": true },
+  { "id": "agent-instructions", "disabled": true },
+  { "id": "skill-filesystem", "disabled": true },
+  { "id": "tool-web", "disabled": true },
+  { "id": "plan-mode", "disabled": true },
+  { "id": "tool-ralph", "disabled": true },
+  { "id": "tool-goal", "disabled": true },
+  { "id": "tool-jobs", "disabled": true },
+  { "id": "tool-todo", "disabled": true },
+  { "id": "tool-str-replace-editor", "disabled": true },
+  { "id": "tool-workflow", "disabled": true },
+  { "id": "tool-subagent", "disabled": true },
+  { "id": "tool-subagent-fork", "disabled": true },
+  { "id": "tool-subagent-control", "disabled": true },
+  { "id": "tool-subagent-list-agents", "disabled": true }
+]

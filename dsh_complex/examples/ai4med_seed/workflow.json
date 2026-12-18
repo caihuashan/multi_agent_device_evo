@@ -1,0 +1,80 @@
+{
+  "start": "orient",
+  "maxContinuations": 6,
+  "phases": {
+    "orient": {
+      "instruction": "Phase 1 (Orient): Inspect incumbent summary, dataset schema, split boundaries, and relevant internal/external priors before editing code.",
+      "allow": [
+        "read_incumbent_summary",
+        "diag_tabular_schema",
+        "diag_split_overlap",
+        "res_biomed_priors",
+        "res_memory",
+        "res_search",
+        "subagent_literature_scout",
+        "skill",
+        "read",
+        "glob",
+        "grep"
+      ],
+      "canStop": false,
+      "onSuccess": {
+        "read_incumbent_summary": "hypothesize_and_edit",
+        "diag_tabular_schema": "hypothesize_and_edit"
+      }
+    },
+    "hypothesize_and_edit": {
+      "instruction": "Phase 2 (Hypothesize & Edit): Formulate one falsifiable hypothesis and implement a clean modular candidate modification.",
+      "allow": [
+        "skill",
+        "res_biomed_priors",
+        "res_memory",
+        "res_search",
+        "diag_tabular_schema",
+        "diag_split_overlap",
+        "subagent_literature_scout",
+        "read",
+        "glob",
+        "grep",
+        "str_replace_editor",
+        "bash"
+      ],
+      "canStop": false,
+      "onSuccess": {
+        "str_replace_editor": "micro_probe_and_audit",
+        "bash": "micro_probe_and_audit"
+      }
+    },
+    "micro_probe_and_audit": {
+      "instruction": "Phase 3 (Micro-Probe & Audit): Validate the candidate via run_micro_probe and pass subagent_leakage_critic before submission.",
+      "allow": [
+        "run_micro_probe",
+        "subagent_leakage_critic",
+        "subagent_failure_autopsy",
+        "diag_tabular_schema",
+        "diag_split_overlap",
+        "res_memory",
+        "res_search",
+        "read",
+        "glob",
+        "grep",
+        "str_replace_editor",
+        "bash"
+      ],
+      "canStop": false,
+      "onSuccess": {
+        "subagent_leakage_critic": "submit_and_report"
+      }
+    },
+    "submit_and_report": {
+      "instruction": "Phase 4 (Submit & Report): Submit the verified candidate with submit_candidate, then conclude with Hypothesis:, Verification:, and quantitative metrics.",
+      "allow": [
+        "submit_candidate",
+        "read_incumbent_summary",
+        "res_memory",
+        "read"
+      ],
+      "canStop": true
+    }
+  }
+}

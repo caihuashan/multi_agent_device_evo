@@ -1,0 +1,190 @@
+#!/usr/bin/env node
+import { spawn, execFileSync } from "node:child_process";
+import { createInterface } from "node:readline";
+import * as fs from "node:fs";
+import * as fsp from "node:fs/promises";
+import * as os from "node:os";
+import * as path from "node:path";
+
+const argv = process.argv.slice(2);
+function flag(name, def) {
+  const i = argv.indexOf(name);
+  return i >= 0 && i + 1 < argv.length ? argv[i + 1] : def;
+}
+const defaultCwd = flag("--cwd", process.cwd());
+const defaultTmp = flag("--tmp", os.tmpdir());
+const defaultHome = flag("--home", os.homedir());
+let sessionEnv = {};
+const uploads = new Map();
+const downloads = new Map();
+const procs = new Map();
+
+function send(obj) {
+  process.stdout.write(JSON.stringify(obj) + "\n");
+}
+function ok(id, r = {}) { send({ t: "res", id, ok: true, r }); }
+function err(id, code, message, p) { send({ t: "res", id, ok: false, e: { code, message, ...(p ? { path: p } : {}) } }); }
+
+function mapFsCode(e) {
+  if (e?.code === "ENOENT") return "not_found";
+  if (e?.code === "EACCES" || e?.code === "EPERM") return "permission_denied";
+  if (e?.code === "ENOTDIR") return "not_directory";
+  if (e?.code === "EISDIR") return "is_directory";
+  if (e?.code === "EEXIST") return "exists";
+  return "unknown";
+}
+function statObj(fullPath, st) {
+  const kind = st.isFile() ? "file" : st.isDirectory() ? "directory" : st.isSymbolicLink() ? "symlink" : "other";
+  return { name: path.basename(fullPath), path: fullPath, kind, size: st.size, mtimeMs: st.mtimeMs, mode: st.mode & 0o777 };
+}
+
+const rl = createInterface({ input: process.stdin, crlfDelay: Infinity });
+rl.on("line", async (line) => {
+  if (!line.trim()) return;
+  let frame;
+  try { frame = JSON.parse(line); } catch { return; }
+  const { id, m, p = {} } = frame;
+  try {
+    if (m === "hello") {
+      if (p.env) sessionEnv = { ...p.env };
+      return ok(id, {
+        protocol: 1, version: "0.1.0-sandbox", os: os.platform(), arch: os.arch(),
+        pid: process.pid, uid: process.getuid?.() ?? 1000, gid: process.getgid?.() ?? 1000,
+        cwd: defaultCwd, home: defaultHome, tmp: defaultTmp, shell: "/bin/bash", hostname: os.hostname(),
+      });
+    }
+    if (m === "ping") return ok(id, {});
+    if (m === "shutdown") { ok(id, {}); setTimeout(() => process.exit(0), 10); return; }
+    if (m === "fs.stat") {
+      const st = await fsp.stat(p.path);
+      return ok(id, statObj(p.path, st));
+    }
+    if (m === "fs.read") {
+      const buf = await fsp.readFile(p.path);
+      const off = p.offset ?? 0;
+      const len = p.length ?? buf.length;
+      const slice = buf.subarray(off, off + len);
+      return ok(id, { data: slice.toString("base64"), size: buf.length, eof: off + slice.length >= buf.length });
+    }
+    if (m === "fs.write") {
+      if (p.mkdirs !== false) await fsp.mkdir(path.dirname(p.path), { recursive: true });
+      const data = Buffer.from(p.data ?? "", "base64");
+      if (p.append) await fsp.appendFile(p.path, data);
+      else await fsp.writeFile(p.path, data);
+      if (p.mode !== undefined) await fsp.chmod(p.path, p.mode);
+      return ok(id, { bytes: data.length });
+    }
+    if (m === "fs.list") {
+      const names = await fsp.readdir(p.path);
+      const entries = [];
+      for (const n of names) {
+        const fp = path.join(p.path, n);
+        const st = await fsp.lstat(fp);
+        entries.push(statObj(fp, st));
+      }
+      return ok(id, { entries });
+    }
+    if (m === "fs.realpath") return ok(id, { path: await fsp.realpath(p.path) });
+    if (m === "fs.mkdir") { await fsp.mkdir(p.path, { recursive: Boolean(p.recursive) }); return ok(id, {}); }
+    if (m === "fs.remove") { await fsp.rm(p.path, { recursive: Boolean(p.recursive), force: Boolean(p.force) }); return ok(id, {}); }
+    if (m === "fs.rename") { await fsp.rename(p.from, p.to); return ok(id, {}); }
+    if (m === "fs.mktemp") {
+      const base = path.join(defaultTmp, p.prefix ?? "tmp-");
+      if (p.dir) return ok(id, { path: await fsp.mkdtemp(base) });
+      const fp = `${base}${Math.random().toString(36).slice(2)}${p.suffix ?? ""}`;
+      await fsp.writeFile(fp, "");
+      return ok(id, { path: fp });
+    }
+    if (m === "upload.begin") {
+      uploads.set(p.id, { root: p.root, chunks: [] });
+      return ok(id, {});
+    }
+    if (m === "upload.chunk") {
+      const u = uploads.get(p.id);
+      const buf = Buffer.from(p.data, "base64");
+      u.chunks.push(buf);
+      return ok(id, { received: buf.length });
+    }
+    if (m === "upload.end") {
+      const u = uploads.get(p.id);
+      uploads.delete(p.id);
+      const archive = Buffer.concat(u.chunks);
+      await fsp.mkdir(u.root, { recursive: true });
+      const tmpTar = path.join(defaultTmp, `up-${p.id}.tgz`);
+      await fsp.writeFile(tmpTar, archive);
+      execFileSync("tar", ["-xzf", tmpTar, "-C", u.root]);
+      await fsp.rm(tmpTar, { force: true });
+      return ok(id, { files: 1, bytes: archive.length });
+    }
+    if (m === "download.begin") {
+      const tmpTar = path.join(defaultTmp, `down-${p.id}.tgz`);
+      execFileSync("tar", ["-czf", tmpTar, "-C", p.root, "."]);
+      const buf = await fsp.readFile(tmpTar);
+      await fsp.rm(tmpTar, { force: true });
+      downloads.set(p.id, { buf, offset: 0 });
+      return ok(id, {});
+    }
+    if (m === "download.read") {
+      const d = downloads.get(p.id);
+      const len = p.length ?? 1048576;
+      const slice = d.buf.subarray(d.offset, d.offset + len);
+      d.offset += slice.length;
+      const eof = d.offset >= d.buf.length;
+      if (eof) downloads.delete(p.id);
+      return ok(id, { data: slice.toString("base64"), eof });
+    }
+    if (m === "exec.start") {
+      const startedAt = Date.now();
+      const env = p.inheritEnv !== false ? { ...process.env, ...sessionEnv, ...(p.env ?? {}) } : { ...(p.env ?? {}) };
+      const child = spawn("/bin/bash", ["-c", p.command], { cwd: p.cwd || defaultCwd, env, stdio: ["ignore", "pipe", "pipe"] });
+      const rec = { child, state: "running", timedOut: false, cancelled: false, seq: 0, totalBytes: 0, streamedBytes: 0, exit: null };
+      procs.set(p.id, rec);
+      const maxStream = p.maxStreamBytes ?? (16 * 1024 * 1024);
+      let timer;
+      if (p.timeoutMs) {
+        timer = setTimeout(() => { rec.timedOut = true; child.kill("SIGKILL"); }, p.timeoutMs);
+      }
+      const onChunk = (chunk) => {
+        rec.totalBytes += chunk.length;
+        if (rec.streamedBytes < maxStream) {
+          const slice = chunk.subarray(0, maxStream - rec.streamedBytes);
+          rec.streamedBytes += slice.length;
+          rec.seq += 1;
+          send({ t: "evt", m: "exec.output", p: { id: p.id, seq: rec.seq, data: slice.toString("base64") } });
+        }
+      };
+      child.stdout.on("data", onChunk);
+      child.stderr.on("data", onChunk);
+      child.on("close", (code, signal) => {
+        if (timer) clearTimeout(timer);
+        const exit = {
+          id: p.id, exitCode: code, signal: signal ?? null,
+          timedOut: rec.timedOut, cancelled: rec.cancelled,
+          durationMs: Date.now() - startedAt,
+          totalBytes: rec.totalBytes, streamedBytes: rec.streamedBytes,
+          truncated: rec.totalBytes > rec.streamedBytes,
+          spillPath: null, spillBytes: null, spillTruncated: false, error: null,
+        };
+        rec.state = "exited";
+        rec.exit = exit;
+        send({ t: "evt", m: "exec.exit", p: exit });
+      });
+      return ok(id, { pid: child.pid ?? 0 });
+    }
+    if (m === "exec.cancel") {
+      const rec = procs.get(p.id);
+      if (!rec) return err(id, "exec_not_found", "not found");
+      rec.cancelled = true;
+      rec.child.kill("SIGTERM");
+      return ok(id, { signaled: true });
+    }
+    if (m === "exec.status") {
+      const rec = procs.get(p.id);
+      if (!rec) return ok(id, { state: "unknown" });
+      return ok(id, { state: rec.state, ...(rec.exit ? { exit: rec.exit } : {}) });
+    }
+    return err(id, "unknown_method", `Unknown method ${m}`);
+  } catch (e) {
+    return err(id, mapFsCode(e), e?.message ?? String(e), p?.path);
+  }
+});

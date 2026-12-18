@@ -1,0 +1,6 @@
+{
+  "checkout": {
+    "domain": "swe_bench_verified",
+    "text": "The final tracked diff is the submitted repair. Check git diff and git status to see what it contains."
+  }
+}

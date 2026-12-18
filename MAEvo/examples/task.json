@@ -1,0 +1,41 @@
+{
+  "rows": [
+    [
+      "OK",
+      "User1"
+    ],
+    [
+      "ERROR",
+      "User4"
+    ],
+    [
+      "OK",
+      "-"
+    ],
+    [
+      "OK",
+      "user1 "
+    ],
+    [
+      "OK",
+      " User3"
+    ]
+  ],
+  "views": {
+    "exceptions": {
+      "where": "id",
+      "values": [
+        "-",
+        ""
+      ],
+      "select": "row"
+    },
+    "ids": {
+      "where": "status",
+      "values": [
+        "OK"
+      ],
+      "select": "id"
+    }
+  }
+}

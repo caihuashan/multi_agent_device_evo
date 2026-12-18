@@ -1,0 +1,15 @@
+{
+  "reviewer": {
+    "description": "Read-only review of the reasoning behind a change.",
+    "mode": "spawn",
+    "persona": "Inspect the relevant source and tests to identify a concrete correctness issue or missing edge case. Report your evidence.",
+    "toolFilter": {
+      "allow": [
+        "read",
+        "glob",
+        "grep"
+      ]
+    },
+    "maxDepth": 1
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "start": "repair",
+  "maxContinuations": 0,
+  "phases": {
+    "repair": {
+      "allow": [
+        "read",
+        "write",
+        "edit",
+        "glob",
+        "bash"
+      ],
+      "canStop": true,
+      "instruction": "Use the tools as needed. A final text reply ends the task."
+    }
+  }
+}

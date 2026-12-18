@@ -1,0 +1,10 @@
+{
+  "biomedical-split-audit": {
+    "description": "Audit patient, donor, batch, or molecular scaffold split boundaries before feature engineering or validation.",
+    "body": "1. Run diag_tabular_schema on training and validation manifests to identify entity grouping columns (patient_id, subject_id, donor_id, slide_id, scaffold).\n2. Run diag_split_overlap to verify zero entity overlap across train and validation splits.\n3. Fit all scalers, imputers, tokenizers, and target encoders strictly inside training folds and transform validation folds out-of-fold."
+  },
+  "micro-probe-ablation": {
+    "description": "Design fast, falsifiable micro-probes before committing compute to full candidate submission.",
+    "body": "1. Change one modeling, preprocessing, or loss factor relative to the incumbent baseline.\n2. Execute run_micro_probe on a stratified subset or single fold with a bounded wall-clock budget.\n3. Compare validation score against the incumbent; only invoke subagent_leakage_critic and submit_candidate after confirming non-leaking probe improvement."
+  }
+}

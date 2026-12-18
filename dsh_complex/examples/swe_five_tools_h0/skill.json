@@ -1,0 +1,6 @@
+{
+  "focused-verification": {
+    "description": "Locate and run tests related to the changed behavior.",
+    "body": "Find an existing test near the affected code. Use the repository\u2019s documented test command with a narrow selector. Record what ran and any environment errors."
+  }
+}

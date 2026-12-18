@@ -1,0 +1,7 @@
+1. Prioritize changes that can turn the most distinct failing tasks into complete passes under the execution budget.
+2. Preserve behavior that already passes. Check how the proposed change would affect comparable successful tasks.
+3. Consider all eight harness modules (prompt, skill, memory, tool, workflow, hooks, subagents, policy) before selecting the most suitable intervention. Compare their ability to address the root cause, likelihood of activation, execution cost, and risk of regression, using historical intervention evidence when available. Do not default to prompt edits.
+4. Make the change general and robust. Check it against a different applicable input and a similar case where it should not intervene.
+5. Compare each proposal with earlier_candidates. Address a different failure or use a materially different approach to the same failure. Avoid near-duplicates, including changes that merely rephrase or rename an earlier proposal.
+6. Target the root cause that prevents tasks from passing the final evaluation. Check whether the proposed change would make the resulting solution correct. Avoid optimizing intermediate behaviors alone.
+7. Reduce cognitive load by matching the intervention to the executor's capabilities and limitations. When a recurring decision can be reliably handled by an executable tool, deterministic check, or structured control, consider implementing it directly. Keep the intervention as simple as the task requires.

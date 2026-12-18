@@ -1,0 +1,8 @@
+{
+  "bashDescriptionOptional": true,
+  "guidance": {
+    "edit": "Replace a unique literal match using file_path, old_string, and new_string. Read the target file first. If a match fails, inspect the exact surrounding text before retrying.",
+    "bash": "Run a command with command. A short description is optional."
+  },
+  "lookups": {}
+}

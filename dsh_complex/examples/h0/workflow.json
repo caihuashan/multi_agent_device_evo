@@ -1,0 +1,10 @@
+{
+  "start": "solve",
+  "maxContinuations": 0,
+  "phases": {
+    "solve": {
+      "instruction": "Use the available tools as needed. Finish with the requested final response.",
+      "canStop": true
+    }
+  }
+}

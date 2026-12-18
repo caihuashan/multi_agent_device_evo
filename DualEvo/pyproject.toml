@@ -1,0 +1,23 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "dual-evo"
+version = "0.1.0"
+description = "Full-Train Dual-Compilation Agent Harness Evolution Engine (C0/C1 Pareto-Gated Evolution + Iterative C2/C3 3-Tier Skill & Experience Distillation) over Lily"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = []
+
+[project.optional-dependencies]
+swegym = ["pyarrow>=14.0.0"]
+
+[project.scripts]
+dual-evo = "dual_evo.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["dual_evo*"]
+
+[tool.setuptools.package-data]
+dual_evo = ["stream_memory.mjs", "follow_stream.mjs", "general_c5.txt"]
