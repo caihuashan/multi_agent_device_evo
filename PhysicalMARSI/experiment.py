@@ -3,6 +3,7 @@ import csv
 import json
 import os
 from collections import deque
+from dataclasses import asdict
 from pathlib import Path
 from random import Random
 
@@ -13,6 +14,7 @@ import numpy as np
 
 from marsi.baseline import Vision, controller
 from marsi.design import CAT, ROOT, compile_design
+from marsi.parcels import PROFILES, SUITES, sample
 from marsi.scene import PACKAGING, build
 
 
@@ -72,8 +74,8 @@ class ContactLog:
         return totals
 
 
-def simulate(args, camera, assemblies, directory):
-    model = build(camera, assemblies, args.task, args.packaging)
+def simulate(args, camera, assemblies, directory, parcel):
+    model = build(camera, assemblies, args.task, args.packaging, parcel)
     data = mj.MjData(model)
     mj.mj_forward(model, data)
     vision = Vision(camera, args.task)
@@ -101,7 +103,7 @@ def simulate(args, camera, assemblies, directory):
             frame = vision.locate(rgb)
             missing += frame is None
             for index in range(2):
-                if frame and random.random() >= args.loss:
+                if random.random() >= args.loss and frame:
                     pending[index].append((step, frame))
                 while pending[index] and pending[index][0][0]+args.delay_ms <= step:
                     latest[index] = pending[index].popleft()
@@ -124,10 +126,25 @@ def simulate(args, camera, assemblies, directory):
                 peak_sum_norm_n=contacts.peaks, by_target=contacts.by_target, contact_rows=contacts.samples)
 
 
+def run_case(args, camera, assemblies, directory, parcel, metadata):
+    directory.mkdir(parents=True, exist_ok=False)
+    report = dict(metadata, parcel=asdict(parcel) if parcel else None)
+    report['collision'] = 'convex_hull' if parcel and parcel.profile != 'standard' else (
+        'cylinder' if args.task == 'cylinder' else 'box')
+    report['result'] = simulate(args, camera, assemblies, directory, parcel)
+    (directory/'report.json').write_text(json.dumps(report, indent=2))
+    return report['result']
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--design', type=Path, default=ROOT/'examples'/'example.json')
-    parser.add_argument('--packaging', choices=PACKAGING, default='carton')
+    parser.add_argument('--packaging', choices=PACKAGING)
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument('--profile', choices=PROFILES)
+    mode.add_argument('--suite', choices=SUITES)
+    parser.add_argument('--parcel-seed', type=int)
+    parser.add_argument('--render-scale', type=int, choices=(1, 2, 4), default=2)
     parser.add_argument('--camera', choices=CAT['cameras'])
     parser.add_argument('--task', choices=['box','offset','cylinder','corridor'], default='box')
     parser.add_argument('--seed', type=int, default=42)
@@ -135,18 +152,48 @@ def main():
     parser.add_argument('--delay-ms', type=int, default=100)
     parser.add_argument('--out', type=Path, required=True)
     args = parser.parse_args()
+    if args.suite and args.parcel_seed is not None:
+        parser.error('Suite parcel seeds are fixed')
+    if args.parcel_seed is not None and args.parcel_seed < 0:
+        parser.error('Parcel seed must be non-negative')
+    if args.profile or args.suite or args.parcel_seed is not None:
+        if args.packaging == 'carton' or args.task == 'cylinder':
+            parser.error('Generated parcels require a mailer and a rectangular task')
+        args.packaging = 'mailer'
+    args.packaging = args.packaging or 'carton'
     if not 0 <= args.loss <= 1 or args.delay_ms < 0:
         parser.error('Invalid communication parameters')
     design = json.loads(args.design.read_text())
     if args.camera:
         design['camera'] = args.camera
     camera, assemblies, bill = compile_design(design)
-    args.out.mkdir(parents=True, exist_ok=False)
+    camera = dict(camera, render_px=[size * args.render_scale for size in camera['render_px']])
     report = dict(design=design, bill=bill, task=args.task, seed=args.seed, loss=args.loss, delay_ms=args.delay_ms,
-                  packaging=args.packaging, catalog=CAT, mujoco=mj.__version__)
-    report['result'] = simulate(args, camera, assemblies, args.out)
-    (args.out/'report.json').write_text(json.dumps(report, indent=2))
-    print(json.dumps([bill,report['result']]))
+                  packaging=args.packaging, render_scale=args.render_scale, render_px=camera['render_px'],
+                  suite=args.suite, catalog=CAT, mujoco=mj.__version__)
+    if not args.suite:
+        parcel = None
+        if args.packaging == 'mailer' and args.task != 'cylinder':
+            seed = 42 if args.parcel_seed is None else args.parcel_seed
+            parcel = sample(args.task, args.profile or 'standard', seed)
+        result = run_case(args, camera, assemblies, args.out, parcel, report)
+        print(json.dumps([bill, result]))
+        return
+
+    parcels = [sample(args.task, profile, SUITES[args.suite]+index) for index, profile in enumerate(PROFILES)]
+    args.out.mkdir(parents=True, exist_ok=False)
+    manifest = dict(report, parcels=[asdict(parcel) for parcel in parcels])
+    (args.out/'manifest.json').write_text(json.dumps(manifest, indent=2))
+    results = {}
+    for parcel in parcels:
+        result = run_case(args, camera, assemblies, args.out/parcel.profile, parcel, report)
+        results[parcel.profile] = result
+        print(parcel.profile, result['status'], result['time_s'], flush=True)
+    successes = sum(result['status'] == 'success' for result in results.values())
+    summary = dict(suite=args.suite, total_cny=bill['total_cny'], successes=successes, trials=len(results),
+                   success_rate=successes/len(results), results=results)
+    (args.out/'summary.json').write_text(json.dumps(summary, indent=2))
+    print(json.dumps([bill, summary['success_rate']]))
 
 
 if __name__ == '__main__':

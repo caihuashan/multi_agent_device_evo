@@ -52,12 +52,13 @@ def waybill(image, random, angle):
     ink = (40, 39, 36)
     for row in (37, 101, 153):
         cv2.line(label, (0, row), (215, row), ink, 2)
-    for text, row, scale in [('PARCEL   /   STD', 27, .8), ('D07   28-16', 85, 1.05), ('SORT  000  017', 178, .55)]:
+    for text, row, scale in [('PARCEL / STD', 27, .72), ('D07  28-16', 85, .91), ('SORT  000  017', 178, .55)]:
         cv2.putText(label, text, (9, row), cv2.FONT_HERSHEY_SIMPLEX, scale, ink, 2, cv2.LINE_AA)
     for column in range(12, 203, 5):
         label[109:146, column:column+random.integers(1, 5)] = ink
     matrix = cv2.getRotationMatrix2D((108, 95), angle, 1)
-    matrix[:, 2] += [72, 190]
+    matrix[1] *= .62
+    matrix[:, 2] += [72, 210]
     cv2.warpAffine(label, matrix, (SIZE, SIZE), dst=image, borderMode=cv2.BORDER_TRANSPARENT)
 
 

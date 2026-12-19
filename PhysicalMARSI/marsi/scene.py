@@ -2,6 +2,7 @@ import mujoco as mj
 import numpy as np
 
 from .design import CAT, ROOT
+from .parcels import sample, surfaces
 
 
 PACKAGING = ('carton', 'mailer')
@@ -24,6 +25,27 @@ def board_mesh():
         end = 2 + (index + 1) % len(outline)
         faces.extend([0, end, start, 1, start, end])
     return f'<mesh name="pcb" vertex="{numbers(vertices)}" texcoord="{numbers(uv)}" face="{numbers(faces)}"/>'
+
+
+def mailer_mesh(parcel):
+    vertices, uv = surfaces(parcel)
+    rows, cols = uv.shape[:2]
+    hull = ''
+    if parcel.profile != 'standard':
+        points = vertices[:, ::4, ::4, :]
+        hull = f'<mesh name="hull" vertex="{numbers(points.flat)}"/>'
+    indices = np.arange(rows*cols).reshape(rows, cols)
+    count = indices.size
+    faces = []
+    for start in indices[:-1, :-1].flat:
+        right, up, corner = start+1, start+cols, start+cols+1
+        faces.extend([start, right, corner, start, corner, up,
+                      count+start, count+corner, count+right, count+start, count+up, count+corner])
+    rim = np.concatenate((indices[0, :-1], indices[:-1, -1], indices[-1, :0:-1], indices[:0:-1, 0]))
+    for start, end in zip(rim, np.roll(rim, -1)):
+        faces.extend([start, count+start, end, end, count+start, count+end])
+    return f'''{hull}<mesh name="pouch" vertex="{numbers(vertices.flat)}"
+                texcoord="{numbers(np.stack((uv, uv)).flat)}" face="{numbers(faces)}"/>'''
 
 
 def tool_xml(index, parts):
@@ -70,7 +92,7 @@ def car_xml(index, parts, start):
     return body, ''.join(motors)
 
 
-def build(camera, assemblies, task, packaging='carton'):
+def build(camera, assemblies, task, packaging='carton', parcel=None):
     if packaging not in PACKAGING:
         raise ValueError(f'Unknown packaging: {packaging}')
     cylinder = task == 'cylinder'
@@ -78,8 +100,30 @@ def build(camera, assemblies, task, packaging='carton'):
     load_x = -.25
     half_x = .065 if cylinder else .05
     half_z = .045 if cylinder else .02
-    shape = 'type="cylinder" size=".065 .045"' if cylinder else f'type="box" size=".05 {0.14 if offset else 0.1} .02"'
-    ballast = '<geom name="ballast" type="box" pos="0 .09 0" size=".032 .028 .014" mass=".03" contype="0" conaffinity="0" rgba=".52 .35 .21 1"/>' if offset else ''
+    half_y = .14 if offset else .1
+    shape = 'type="cylinder" size=".065 .045"' if cylinder else f'type="box" size=".05 {half_y} .02"'
+    pouch = packaging == 'mailer' and not cylinder
+    if parcel is not None and not pouch:
+        raise ValueError('Parcel parameters require a non-cylindrical mailer')
+    if pouch and parcel is None:
+        parcel = sample(task, 'standard', 42)
+    mass = .1
+    ballast_y = .09 if offset else 0
+    ballast_x = 0
+    if parcel is not None and parcel.profile != 'standard':
+        half_x = parcel.width_mm / 2000
+        half_z = parcel.center_thickness_mm / 2000
+        mass = parcel.mass_g / 1000
+        shape = 'type="mesh" mesh="hull"'
+        ballast_x = parcel.content_offset_mm[0] / 1000
+        ballast_y += parcel.content_offset_mm[1] / 1000
+    surface = 'rgba="0 0 0 0"' if pouch else 'material="wrap"'
+    shell = '<geom type="mesh" mesh="pouch" material="wrap" mass="0" contype="0" conaffinity="0"/>' if pouch else ''
+    ballast = ''
+    if ballast_x or ballast_y:
+        ballast = f'''<geom name="ballast" type="box" pos="{ballast_x} {ballast_y} 0" size=".032 .028 .014"
+                       mass="{.3*mass}" contype="0" conaffinity="0" rgba="0 0 0 0"/>'''
+        mass *= .7
     walls = ''
     if task == 'corridor':
         walls = ''.join(f'<geom name="wall{side}" type="box" size=".1 .022 .03" pos="0 {side*.129} .03" rgba=".55 .54 .52 1"/>' for side in (-1, 1))
@@ -94,10 +138,11 @@ def build(camera, assemblies, task, packaging='carton'):
     width, height = camera['render_px']
     xml = f'''<mujoco>
       <option timestep=".001" integrator="implicitfast" cone="elliptic"/>
-      <visual><global offwidth="{width}" offheight="{height}"/><quality offsamples="2" shadowsize="1024"/></visual>
+      <visual><global offwidth="{width}" offheight="{height}"/><quality offsamples="4" shadowsize="4096"/></visual>
       <asset>
         <texture type="2d" name="photo" file="maqueen.png"/>
-        <texture type="cube" name="parcel" file="package.png"/>
+        <texture type="{'2d' if pouch else 'cube'}" name="parcel" file="package.png"/>
+        {mailer_mesh(parcel) if pouch else ''}
         <material name="wrap" texture="parcel" specular="{.35 if packaging == 'mailer' else .04}" shininess=".3"/>
         <material name="board" texture="photo" specular=".06"/>
         {board_mesh()}
@@ -108,7 +153,7 @@ def build(camera, assemblies, task, packaging='carton'):
         <geom name="floor" type="plane" size="0 0 .02" friction=".02" rgba=".74 .71 .66 1"/>
         {walls}
         <body name="load" pos="{load_x} {0.004 if cylinder else 0} {half_z}"><freejoint/>
-          <geom name="cargo" {shape} mass="{.07 if offset else .1}" friction=".3" material="wrap"/>{ballast}
+          <geom name="cargo" {shape} mass="{mass}" friction=".3" {surface}/>{ballast}{shell}
         </body>
         {''.join(cars)}
       </worldbody><actuator>{''.join(motors)}</actuator></mujoco>'''

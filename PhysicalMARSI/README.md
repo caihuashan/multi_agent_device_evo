@@ -5,7 +5,7 @@
 ## 目录
 
 - `experiment.py`：命令行入口、通信队列、仿真循环、接触记录与评分。
-- `marsi/`：`design.py` 校验装配并计费，`scene.py` 生成场景，`baseline.py` 实现相机识别与两车控制。
+- `marsi/`：`design.py` 校验装配并计费，`parcels.py` 采样包裹，`scene.py` 生成场景，`baseline.py` 实现相机识别与两车控制。
 - `config/`、`examples/`：硬件目录与可供 Agent 修改的设计示例。
 - `assets/`、`tools/`：仿真贴图及包装纹理生成脚本。`runs/` 只存本地结果，不提交。
 
@@ -17,16 +17,43 @@ Linux，Python 3.10，默认 EGL，可通过 `MUJOCO_GL` 改后端。建议在�
 cd PhysicalMARSI
 python experiment.py --out runs/first
 python experiment.py --packaging mailer --out runs/bag01
+python experiment.py --packaging mailer --render-scale 4 --out runs/bag_detail
 python experiment.py --design examples/mixed.json --task cylinder --camera pi2 --out runs/cylinder01
 ```
 
-每次必须用新目录。`--task box|offset|cylinder|corridor`，货物均为 100 g；`--camera pi2|pi3|pi3_wide` 可覆盖设计文件。默认随机种子 42、下行延迟 100 ms、独立丢包率 0.05；可改 `--seed`、`--delay-ms`、`--loss`。250 ms 过期，车端停转。60 s 内货物到 (0.25,0) m，中心误差 ≤30 mm、速度 <10 mm/s、偏航 ≤10°（圆柱豁免），连续 21 个控制采样点通过。倾倒超过 60° 失败。
+每次必须用新目录。`--task box|offset|cylinder|corridor`，固定包装为 100 g；`--camera pi2|pi3|pi3_wide` 可覆盖设计文件。默认通信随机种子 42、下行延迟 100 ms、独立丢包率 0.05；可改 `--seed`、`--delay-ms`、`--loss`。250 ms 过期，车端停转。60 s 内货物到 (0.25,0) m，中心误差 ≤30 mm、速度 <10 mm/s、偏航 ≤10°（圆柱豁免），连续 21 个控制采样点通过。倾倒超过 60° 失败。
 
 ## 快递包装
 
 `--packaging carton`（默认）为牛皮纸箱、封箱胶带和模拟面单；`--packaging mailer` 为深灰塑料快递袋、热封边、褶皱和模拟面单。两张纹理由 `python tools/packaging.py` 离线生成，已随仓库提供，不是实拍。面单不编码任务信息。相机基线从同一幅 RGB 图像提取牛皮纸和冷灰色区域，不接收包装类别，也不解码面单。
 
-包装和 `--task` 独立，选项写入 `report.json` 的 `packaging`。包装只改变外观，不改变质量、摩擦、碰撞形状或成本。圆柱仍是圆柱，塑料袋表示刚性包裹外层，不模拟薄膜变形。
+只指定 `--packaging mailer` 时保留固定基准：非圆柱任务采用弧面视觉网格（中心约 40 mm，封边约 2 mm）和原长方体碰撞体，薄边附近可能提前接触。圆柱仍是圆柱。使用下方的 `--profile` 或 `--suite` 才启用不同的刚性凸包碰撞体。
+
+`--render-scale 1|2|4` 同时调整相机 RGB 输入和保存图片的宽、高，不改变视场。默认 2，复现旧分辨率用 1，查看细节可用 4。倍数和实际分辨率记录在 `report.json` 的 `render_scale`、`render_px`。4 倍时像素数为基础值的 16 倍，渲染和视觉处理更慢；比较不同设计时应固定倍数。
+
+## RSI 包裹评测
+
+```bash
+python experiment.py --profile offcenter --parcel-seed 1003 --render-scale 1 --out runs/replay01
+python experiment.py --suite train --render-scale 1 --out runs/train01
+python experiment.py --suite holdout --render-scale 1 --out runs/holdout01
+```
+
+`--profile` 和 `--suite` 自动选择塑料袋，支持 `box`、`corridor`、`offset`，不接受 `carton` 或 `cylinder`。单次 `--parcel-seed` 默认为 42；只传种子时改变标准袋外观，不改变标准碰撞体。套件固定每种袋型一个样本，不能用 `--parcel-seed` 覆盖。通信 `--seed` 独立，按控制帧和车抽样，视觉丢帧不改变后续丢包时序。
+
+| 袋型 | 名义中心厚度 mm | 变化 | train / holdout 种子 |
+| --- | --- | --- | --- |
+| `flat` | 22–30 | 薄袋 | 1000 / 9000 |
+| `packed` | 34–46 | 较方正，顶部较平 | 1001 / 9001 |
+| `puffy` | 48–60 | 鼓起的弧面 | 1002 / 9002 |
+| `offcenter` | 34–46 | 内件沿长轴偏移 12–22 mm | 1003 / 9003 |
+| `loose` | 28–42 | 边缘扰动较大、褶皱较深 | 1004 / 9004 |
+
+参数为实验假设，不是实物统计。名义宽 90–112 mm，长 184–216 mm（通道上限 204 mm，偏载任务 264–296 mm），封边 1–3 mm，质量 85–115 g。视觉网格每面 129×65 点，低频扰动控制收边，面单随种子移动。每隔 4 个网格间距取样，用上下表面共 1122 点构造刚性凸包；不能表示局部凹陷或软袋变形。70% 质量分配给凸包，30% 给不可见配重，`content_offset_mm` 作用于袋身隆起位置和配重，不等于质心偏移。`offset` 任务另外给配重沿长轴加 90 mm 偏置。保留原接触力记录与摩擦参数。
+
+套件先写 `manifest.json` 冻结参数，每种袋型独立保存原始日志和 `report.json`（含 `parcel`、`collision`），完整结束后写 `summary.json`。对比候选设计时，固定任务、套件、渲染倍数及通信参数，分别最大化 `success_rate`、最小化 `total_cny`，成本按单套硬件计算。单例复现时使用相同设计、任务、通信和渲染设置，以及对应的袋型和种子。
+
+设计 JSON 不能覆盖包裹和评分。由评测端指定命令行，不把生成参数传给控制器；这是接口分离，不是进程沙箱。`train` 用于迭代，`holdout` 只用于定稿复核，不反馈给搜索。种子在本地可见，五例仅用于快速对比，不代表真实成功率。正式盲测应在独立评测端使用更多未公开种子。
 
 ## 给设计 Agent 的输入约定
 
@@ -47,7 +74,7 @@ python experiment.py --design examples/mixed.json --task cylinder --camera pi2 -
 | pi3_wide | [Module 3 Wide](https://www.adafruit.com/product/5658)，IMX708，4608×2592，102°/67° | $38.50 |
 | SEN0297 | [DFRobot RP-C7.6-ST](https://www.dfrobot.com/product-1841.html)，30–1500 gf（约 0.294–14.71 N），估计 0.5 g | $3/片 |
 
-[树莓派相机 3 官方规格书](https://datasheets.raspberrypi.com/camera/camera-module-3-product-brief.pdf)。实际渲染使用 1.24 m 高的理想针孔相机、标称垂直视场与缩小分辨率（800×600 或 1024×576）；水平视场由画幅推得。不是原生分辨率视频，不模拟镜头畸变、自动对焦和真实曝光。相同高度下广角使目标占用更少像素。
+[树莓派相机 3 官方规格书](https://datasheets.raspberrypi.com/camera/camera-module-3-product-brief.pdf)。实际渲染使用 1.24 m 高的理想针孔相机、标称垂直视场与基础分辨率（800×600 或 1024×576）乘以渲染倍数；水平视场由画幅推得。不是原生分辨率视频，不模拟镜头畸变、自动对焦和真实曝光。相同高度下广角使目标占用更少像素。
 
 `assets/maqueen.png` 裁自 [DFRobot V4.0 官方产品图（细节 001）](https://ws.dfrobot.com.cn/Ft_UyiTuBXexsPidX45FeJhiF2oA)，仅作为本地实验实拍纹理；原图权利归原权利人，公开分发前请核实许可或换成自摄俯视照片。两车使用相同 UV 贴图，无发光色块、ID 图案或分割掩码。照片是裸板，不是装电池和主控后的完整实机。车辆视觉网格不参加碰撞。`Vision.locate` 对 RGB 画面做灰度模板匹配，按初始上下位置和上一帧近邻关联，再用货物颜色轮廓估计纵向位置；不读取 MuJoCo 坐标生成控制指令。仍有已知外观、固定视角、静态光照和背景等简化，旋转、遮挡或不同表面可能导致失跟。
 
