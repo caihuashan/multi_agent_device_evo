@@ -1,0 +1,7 @@
+{
+  "camera": "pi3",
+  "cars": [
+    {"parts": [{"material":"pla", "size_mm":[3,64,18], "center_mm":[41.5,0,15]}], "sensor_on":0},
+    {"parts": [{"material":"fr4", "size_mm":[2,64,18], "center_mm":[41,0,15]}], "sensor_on":null}
+  ]
+}

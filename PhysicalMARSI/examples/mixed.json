@@ -1,0 +1,14 @@
+{
+  "camera": "pi2",
+  "cars": [
+    {"parts": [
+      {"material":"pla", "size_mm":[4,24,18], "center_mm":[42,0,16]},
+      {"material":"al6061", "stock":"6x0.5", "length_mm":60, "center_mm":[47,0,16]},
+      {"material":"cfrp", "size_mm":[1,70,16], "center_mm":[50.5,0,16]}
+    ], "sensor_on":2},
+    {"parts": [
+      {"material":"fr4", "size_mm":[2,42,18], "center_mm":[51.3660254,18.6865335,15], "yaw_deg":-30},
+      {"material":"fr4", "size_mm":[2,42,18], "center_mm":[51.3660254,-18.6865335,15], "yaw_deg":30}
+    ]}
+  ]
+}
