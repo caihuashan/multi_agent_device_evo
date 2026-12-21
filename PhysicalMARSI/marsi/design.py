@@ -4,6 +4,8 @@ from pathlib import Path
 
 import numpy as np
 
+from marsi.strength import rate_assembly
+
 
 ROOT = Path(__file__).resolve().parents[1]
 CAT = json.loads((ROOT / 'config' / 'catalog.json').read_text())
@@ -55,7 +57,7 @@ def compile_part(raw):
             or abs(center[1]) + extent[1] > limits['abs_y_mm'] + 1e-6
             or low[2] < limits['z_mm'][0] or high[2] > limits['z_mm'][1]):
         raise ValueError('Part outside front assembly envelope')
-    return dict(kind=kind, center=center, size=size, axes=axes, yaw=angle,
+    return dict(kind=kind, center=center, size=size, axes=axes, yaw=angle, wall_mm=wall if shape == 'tube' else None,
                 mass_g=volume * spec['density_g_cm3'] / 1000, cost=cost)
 
 
@@ -80,20 +82,24 @@ def compile_design(design):
             raise ValueError('Invalid parts list')
         parts = [compile_part(raw) for raw in car['parts']]
         chassis = dict(center=np.array([0, 0, 30]), size=np.array([80, 56, 18]), axes=np.eye(2))
-        joined = [chassis]
-        remaining = list(range(len(parts)))
-        while remaining:
-            for number in remaining:
-                part = parts[number]
-                gaps = [separation(part, other) for other in joined]
-                if min(gaps) < -0.01:
-                    raise ValueError('Overlapping parts')
-                if min(gaps) <= 0.01:
-                    joined.append(part)
-                    remaining.remove(number)
-                    break
-            else:
-                raise ValueError('Disconnected part or missing chassis mount')
+        for number, part in enumerate(parts):
+            if any(separation(part, other) < -.01 for other in [chassis, *parts[:number]]):
+                raise ValueError('Overlapping parts')
+        frontier = [chassis]
+        while frontier:
+            next_level = []
+            for number, part in enumerate(parts):
+                if 'load_path' in part:
+                    continue
+                for support in frontier:
+                    if separation(part, support) <= .01:
+                        part['load_path'] = [number, *support.get('load_path', [])]
+                        next_level.append(part)
+                        break
+            frontier = next_level
+        if any('load_path' not in part for part in parts):
+            raise ValueError('Disconnected part or missing chassis mount')
+        rate_assembly(parts, chassis, CAT['strength_policy'])
         attached = car.get('sensor_on')
         if attached is not None:
             if type(attached) is not int or not 0 <= attached < len(parts):
@@ -115,9 +121,10 @@ def compile_design(design):
         for number, part in enumerate(parts):
             part['sensor'] = number == attached
             part['mass_g'] += policy['joint_per_piece_g'] + (sensor['estimated_g'] if part['sensor'] else 0)
-            bill[f'car{index}_part{number}'] = round(part['cost'] + policy['joint_per_piece_cny'], 2)
+            bill[f'car{index}_part{number}'] = float(round(part['cost'] + policy['joint_per_piece_cny'], 2))
         if sum(part['mass_g'] for part in parts) > CAT['envelope']['max_added_g']:
             raise ValueError('Over 25 g per vehicle')
         assemblies.append(parts)
     return camera, assemblies, dict(items_cny=bill, total_cny=round(sum(bill.values()), 2),
+                                   strength=[[part['strength'] for part in parts] for parts in assemblies],
                                    added_g=[round(sum(part['mass_g'] for part in parts), 4) for parts in assemblies])

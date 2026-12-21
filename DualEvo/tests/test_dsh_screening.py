@@ -14,6 +14,19 @@ def version(marks, tokens):
 
 
 class ScreeningTest(unittest.TestCase):
+    def test_robot_cost_breaks_delivery_ties_without_token_comparison(self):
+        seed = version([True, False], 5)
+        seed.pareto_telemetry = {'mean_cost_cny': 1200}
+        child = version([True, False], 8)
+        child.known_usage = False
+        for cost, accepted in ((1170, True), (1200, False), (None, False)):
+            child.pareto_telemetry = {'mean_cost_cny': cost}
+            decision = screen_candidate(MonotonicHoldoutGate(), child, seed, seed)
+            self.assertEqual(decision['advance_to_next_round'], accepted)
+        child = version([False, False], 1)
+        child.pareto_telemetry = {'mean_cost_cny': 1000}
+        self.assertFalse(screen_candidate(MonotonicHoldoutGate(), child, seed, seed)['advance_to_next_round'])
+
     def test_recovery_is_distinct_from_seed_gain(self):
         seed = version([True, True, False], 9)
         candidate = version([True, True, False], 7)

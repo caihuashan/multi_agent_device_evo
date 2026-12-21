@@ -96,7 +96,16 @@ def screen_candidate(gate, candidate, incumbent, seed):
     initial = paired_results(candidate, seed)
     accepted, reason = gate.should_promote(candidate, incumbent)
     tied = abs(candidate.pareto_summary.mean_instance_score - incumbent.pareto_summary.mean_instance_score) <= gate.score_eps
-    if accepted and tied and not (candidate.known_usage and incumbent.known_usage):
+    telemetry = getattr(candidate, 'pareto_telemetry', {})
+    if 'mean_cost_cny' in telemetry:
+        cost = telemetry['mean_cost_cny']
+        prior = incumbent.pareto_telemetry['mean_cost_cny']
+        if cost is None:
+            accepted, reason = False, 'Incomplete robot submissions'
+        elif tied:
+            accepted = prior is None or cost < prior
+            reason = f'Equal delivery score, mean hardware cost CNY: {prior} -> {cost}'
+    elif accepted and tied and not (candidate.known_usage and incumbent.known_usage):
         accepted, reason = False, "Token comparison unavailable"
     return {"advance_to_next_round": accepted, "reason": reason,
             "vs_incumbent": current, "vs_h0": initial,

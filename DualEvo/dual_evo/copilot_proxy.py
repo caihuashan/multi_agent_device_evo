@@ -491,7 +491,18 @@ def copilot_chat_completion(
 
     from dual_evo.model_retry import model_call
 
-    responses_api = False
+    responses_api = model == 'gpt-6.3-astra' and is_copilot_proxy_url(base_url)
+
+    def use_responses():
+        nonlocal url, body, responses_api
+        responses_api = True
+        url = f"{base_url.rstrip('/')}/responses"
+        body = {"model": model, "input": messages}
+        if max_tokens is not None:
+            body["max_output_tokens"] = max_tokens
+
+    if responses_api:
+        use_responses()
 
     def send(index, trace, timeout):
         req = urllib.request.Request(
@@ -520,11 +531,7 @@ def copilot_chat_completion(
             return False
         low = exc.read(65536).decode("utf-8", errors="replace").lower()
         if "unsupported_api_for_model" in low and model == FIXED_PROPOSAL_MODEL:
-            responses_api = True
-            url = f"{base_url.rstrip('/')}/responses"
-            body = {"model": model, "input": messages}
-            if max_tokens is not None:
-                body["max_output_tokens"] = max_tokens
+            use_responses()
             return True
         modified = False
         if "max_completion_tokens" in low and "max_tokens" in body:

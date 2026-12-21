@@ -115,6 +115,10 @@ def select_directions(proposer, report, parent, domain, limit, *, budget=64000, 
         audit["proposal_mode"] = "joint"
         if windows is None:
             windows = evidence_windows(rows, report["round_id"], limit)
+        if domain == 'physical_marsi' and rows and not failed and limit > 0:
+            windows = [dict(title='Reduce manufacturing cost', route='physical_cost', task_ids=[],
+                            protect_task_ids=sorted(rows)[:3],
+                            rationale='Inspect successful design traces for avoidable costs without losing deliveries.')]
         return _direction_records(windows, audit, rows, failed, parent, domain, limit)
     if not failed or limit < 1:
         return [], audit
@@ -202,8 +206,9 @@ def _direction_records(selections, audit, rows, failed, parent, domain, limit):
         title, reason = selection.get("title"), selection.get("rationale")
         if not all(isinstance(s, str) and s.strip() for s in (title, reason)):
             raise ValueError("Stream direction needs a title and rationale")
-        for field, candidates, low, high in (("task_ids", failed, 1, 6),
-                ("protect_task_ids", rows.keys() - failed, 0, 3)):
+        cost_only = domain == 'physical_marsi' and not failed and selection.get('route') == 'physical_cost'
+        for field, candidates, low, high in (("task_ids", failed, 0 if cost_only else 1, 6),
+                ("protect_task_ids", rows.keys() - failed, 1 if cost_only else 0, 3)):
             ids = selection.get(field)
             if (not isinstance(ids, list) or not low <= len(ids) <= high or
                     any(not isinstance(i, str) or i not in candidates for i in ids) or len(set(ids)) != len(ids)):
@@ -217,7 +222,7 @@ def _direction_records(selections, audit, rows, failed, parent, domain, limit):
             direction_id=key, title=title, archetype="stream_selected", domain=domain,
             cluster_ids=[], failure_modes=[], task_ids=tasks,
             group_keys=sorted({rows[t]["group"] for t in tasks if rows[t]["group"]}),
-            fraction_of_failed_stream=len(tasks)/len(failed), fraction_of_total_stream=len(tasks)/len(rows),
+            fraction_of_failed_stream=len(tasks)/len(failed) if failed else 0., fraction_of_total_stream=len(tasks)/len(rows),
             transition_counts={}, representative_task_ids=tasks,
             representative_run_ids=[rows[t]["run_id"] for t in tasks + keep], contrast_pairs=[],
             symptom_summary=reason, target_components=[], parent_candidate_id=parent.candidate_id)

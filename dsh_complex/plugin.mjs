@@ -11,6 +11,7 @@ import {
 } from "./modules/trajectories.mjs";
 import { turnState, textOf } from "./lib/workflow.mjs";
 import { registerDiagnostics } from "./lib/diagnostics.mjs";
+import { registerDesigner } from "./lib/designer.mjs";
 import {
   isRootAgent,
   evaluatePreToolGuard,
@@ -81,6 +82,8 @@ export async function apply(ctx, config) {
   };
 
   recordSessions(ctx, home, runId);
+  const designerTools = domain === 'physical_marsi'
+    ? registerDesigner(ctx, workspaceDir, r, valueTool) : null;
   if (r.tool.bashDescriptionOptional) {
     const configured = new WeakSet();
     ctx.on("agent/session-start", ({ agent }) => {
@@ -189,9 +192,8 @@ export async function apply(ctx, config) {
   ctx.on("system-prompt/assemble", async (_assembly, { agent }, next) => {
     const result = await next();
     const phase = phaseFor(agent);
-    const tools = phase?.allow
-      ? result.tools.filter((t) => phase.allow.includes(t.name))
-      : result.tools;
+    const tools = result.tools.filter(tool => (!designerTools || designerTools.has(tool.name)) &&
+      (!phase?.allow || phase.allow.includes(tool.name)));
     const guidanceMap = r.tool?.guidance ?? {};
     const guidance = tools
       .filter((t) => Object.hasOwn(guidanceMap, t.name))

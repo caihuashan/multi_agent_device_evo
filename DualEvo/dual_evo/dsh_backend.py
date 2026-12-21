@@ -371,6 +371,9 @@ class DshRuntime:
         ready = not timeout and proc.returncode == 0 and reason == "completed" and not native.get("captureError")
         if not ready:
             passed, score, detail = False, 0., f"Execution incomplete: timeout={timeout}, exit={proc.returncode}, turn={reason}"
+        elif domain == 'physical_marsi':
+            grade = self.bridge(work, 'grade', task['grade'])
+            passed, score, detail = grade['passed'], grade['score'], grade['summary']
         elif self.grader:
             grade_env = os.environ.copy()
             if "SAB_DEADLINE" in self.env:
@@ -385,7 +388,7 @@ class DshRuntime:
             passed = answer == task["expected"].strip()
             score, detail = float(passed), "Exact final answer matched" if passed else "Exact final answer mismatch"
         self.command("grade", rid, "success" if passed else "failure", *scope,
-                     "--grader", Path(self.grader).name if self.grader else "exact-answer")
+                     "--grader", 'physical_marsi' if domain == 'physical_marsi' else Path(self.grader).name if self.grader else "exact-answer")
         rows = export()
         if rows[0].get("data", rows[0])["outcome"] != ("success" if passed else "failure"):
             raise ValueError("Native grade does not match external grader")
@@ -399,6 +402,8 @@ class DshRuntime:
                   "parsed": {"steps": steps, "final_assistant_text": answer, "verifier_summary": detail},
                   "raw_trajectory": rows}
         record["outcome_kind"] = (("graded_pass" if passed else "graded_fail") if ready else kind or "execution_failure")
+        if domain == 'physical_marsi':
+            record['eval_result']['cost_cny'] = grade['cost_cny'] if ready else None
         return record, result
 
 
@@ -447,6 +452,9 @@ def sweep(runtime, tasks, phase, round_id, candidate, domain, concurrency=1):
             results = [r for r in ordered_results if r is not None]
             recorded_rows = [r for r in ordered_rows if r is not None]
     telemetry = aggregate_sweep_telemetry(recorded_rows)
+    if domain == 'physical_marsi':
+        costs = [row['eval_result']['cost_cny'] for row in recorded_rows]
+        telemetry['mean_cost_cny'] = None if None in costs else round(sum(costs)/len(costs), 6)
     if phase == "pareto":
         candidate.pareto_summary = BundleEvalSummary(candidate.bundle_digest, candidate.candidate_id, "C0+C1", results)
         candidate.known_usage = known_usage
@@ -579,7 +587,9 @@ def _check_edit(parent, answer, packet, joint):
             step = row.get("key_step")
             if row["outcome"] in sides and step and step.get("ref"):
                 sides[row["outcome"]].add(step["ref"])
-    if (not isinstance(refs, list) or not refs or not sides["failure"] or
+    summary = packet.get('round_summary', packet)
+    cost_only = summary.get('domain') == 'physical_marsi' and summary.get('route') == 'physical_cost'
+    if (not isinstance(refs, list) or not refs or not sides['success' if cost_only else 'failure'] or
             any(not isinstance(ref, str) or ref not in sides["failure"] | sides["success"] for ref in refs)
             or any(side and side.isdisjoint(refs) for side in sides.values())):
         examples = {side: sorted(ids)[:2] for side, ids in sides.items() if ids}
@@ -669,6 +679,13 @@ def propose(runtime, proposer, parent, direction, packet, directory, *, previous
     task = ("Identify a repair direction and implement it in one parent harness edit."
             if joint else "Implement the supplied repair direction in one parent harness edit.")
     instruction = task + "\n" + EDIT + "\n" + COMPLEX_EDIT
+    if packet.get('domain') == 'physical_marsi':
+        instruction += ('\nOnly improve the Designer harness, never embed robot programs or a fixed design. '
+                        'The executor can read spec/catalog/design/results, edit, test and submit via marsi_* tools. '
+                        'No shell, filesystem or diagnostic scripts. Maximize delivery fraction, then lower hardware CNY.')
+        if packet.get('route') == 'physical_cost':
+            instruction += ('\nAll training tasks passed. Instead of failure repair, propose a reusable cost audit '
+                            'and cite exact successful training step refs only. Preserve task success.')
     if joint:
         instruction += """
 round_summary gives coverage and sampling route. Compare failure_cases with success_cases per problem.
@@ -826,6 +843,15 @@ def validate_snapshot(path, domain, heldout):
 
 
 def evolve(args):
+    tasks = json.loads(args.dsh_tasks.read_text())
+    domain = tasks['domain']
+    runtime_class = DshRuntime
+    if domain == 'physical_marsi':
+        from dual_evo.physical import DesignerRuntime, ROOT, validate_tasks
+        validate_tasks(tasks)
+        runtime_class = DesignerRuntime
+        if not args.seed_bundle:
+            args.seed_bundle = ROOT/'designer/h0'
     arm = select_arm(getattr(args, "ablation", None))
     settings = memory_options(
         arm, retrieval_sources=source_paths(arm, getattr(args, "retrieval_source", None)),
@@ -842,21 +868,19 @@ def evolve(args):
     if arm and retrieval_mode not in (None, "offline"):
         raise ValueError(f"Executor retrieval conflicts with --ablation {arm}")
     repo, output = args.dsh_repo.resolve(), args.output_dir.resolve()
-    tasks = json.loads(args.dsh_tasks.read_text())
-    domain = tasks["domain"]
     ids = set()
     for phase in ("stream", "pareto"):
         if not tasks[phase]:
             raise ValueError("Both stream and pareto need tasks")
         for task in tasks[phase]:
             tid = task["task_id"]
-            if not tid or tid in ids or not task["prompt"] or (not args.grader and not isinstance(task.get("expected"), str)):
+            if not tid or tid in ids or not task["prompt"] or (domain != 'physical_marsi' and not args.grader and not isinstance(task.get("expected"), str)):
                 raise ValueError("Tasks need unique IDs, prompts and a grader or expected answer")
             task.setdefault("group_key", tid)
             ids.add(tid)
     if args.rounds < 1 or args.proposals_per_round < 1 or args.timeout <= 0:
         raise ValueError("Round count, proposal limit and timeout must be positive")
-    runtime = DshRuntime(
+    runtime = runtime_class(
         repo,
         output,
         args.executor_patch,
@@ -868,7 +892,9 @@ def evolve(args):
         search_url=getattr(args, "executor_search_url", None),
     )
     seed_source_dir = args.seed_bundle or repo / "examples/h0"
-    NativeResources.load(seed_source_dir)
+    seed_resources = NativeResources.load(seed_source_dir)
+    if domain == 'physical_marsi':
+        runtime.validate_resources(seed_resources.parts)
     executor_config = executor_provenance(args, runtime)
     heldout = {task["task_id"] for task in tasks["pareto"]}
     if runtime.snapshot:
@@ -877,6 +903,8 @@ def evolve(args):
     # Exclusive experiment directory prevents accidental mixing of banks from different runs.
     (output / "trajectories").mkdir()
     (output / "candidates").mkdir()
+    if domain == 'physical_marsi':
+        save(output/'physical_tasks.json', tasks)
     if runtime.snapshot:
         target = output / "retrieval-snapshot.sqlite"
         with runtime.snapshot.open("rb") as source, target.open("xb") as dest:

@@ -81,6 +81,19 @@ class RetryTest(unittest.TestCase):
         self.assertEqual(len(set(x.get_header('X-request-id') for x in reqs)),1)
         self.assertEqual(reqs[2].data,reqs[3].data)
 
+    def test_astra_uses_responses_directly(self):
+        result = {'output': [{'type': 'message', 'content': [{'type': 'output_text', 'text': 'ok'}]}]}
+        messages = [{'role': 'user', 'content': 'test'}]
+        base = 'http://127.0.0.1:4141/v1'
+        with patch('urllib.request.urlopen', return_value=io.BytesIO(json.dumps(result).encode())) as post:
+            reply = copilot_chat_completion(base_url=base, api_key='placeholder', model='gpt-6.3-astra',
+                                            messages=messages, max_tokens=256)
+        post.assert_called_once()
+        request = post.call_args.args[0]
+        self.assertEqual(request.full_url, base+'/responses')
+        self.assertEqual(json.loads(request.data), {'model': 'gpt-6.3-astra', 'input': messages, 'max_output_tokens': 256})
+        self.assertEqual(reply['choices'][0]['message']['content'], 'ok')
+
     def test_visual_vote(self):
         try:
             import requests

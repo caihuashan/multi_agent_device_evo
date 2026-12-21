@@ -95,7 +95,7 @@ class ExperienceMemory:
             self.env["DSH_SUMMARY_BASE_URL"] = proposer.base_url
             self.env.setdefault("DSH_SUMMARY_API_KEY", proposer.api_key)
         self.env.setdefault("DSH_SUMMARY_MODEL", proposer.model)
-        if ":4141" in self.env["DSH_SUMMARY_BASE_URL"] and self.env["DSH_SUMMARY_MODEL"] == "gpt-6.2-sol":
+        if ":4141" in self.env["DSH_SUMMARY_BASE_URL"] and self.env["DSH_SUMMARY_MODEL"] in ("gpt-6.2-sol", "gpt-6.3-astra"):
             self.env.setdefault("DSH_SUMMARY_API", "responses")
         if cross_domain_indexes is not None:
             resolved_indexes = [str(Path(p).resolve()) for p in cross_domain_indexes]

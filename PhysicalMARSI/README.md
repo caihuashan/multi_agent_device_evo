@@ -1,6 +1,68 @@
 # Physical MARSI · 零件与双车基线 v1
 
-这是独立的 MuJoCo 实验，沿用 `multi_agent` 的任务尺寸、轮组、动作周期与停稳规则，不覆盖原项目。Agent 提交 `examples/example.json` 那样的设计，不直接编辑物理参数、单价或评分程序。本版包含设计编译器、RGB 基线控制和原始力记录，不含 LLM 搜索、损坏判定、弹簧或有限元。未做实机标定。
+这是独立的 MuJoCo 实验，沿用 `multi_agent` 的任务尺寸、轮组、动作周期与停稳规则，不覆盖原项目。可以单独运行 RGB 基线，也可由 DualEvo 进化负责设计的 Agent。单价、物理参数与评分程序不开放编辑。采用刚体接触和瞬时超载判定，不含弹簧或有限元，未做实机标定。
+
+## 双层 RSI 实验
+
+外层 DualEvo 只更新 [H0](designer/h0) 的八类原生资源：prompt、memory、skill、tool、workflow、hooks、subagents、policy。它根据执行轨迹和评分改进设计方法，不直接提交机器人。内层 `dsh_complex` 每次从 `examples/example.json` 和 `designer/initial.json` 开始，不继承上一次的机器人。跨轮保留的是 Harness 和进化经验。
+
+Designer 用 `marsi_read` 查看规格、零件目录、当前方案和实验结果，用 `marsi_edit` 更新硬件、检测参数或三个程序，用 `marsi_test` 试跑，最后用 `marsi_submit` 冻结一个方案。参见[工具与程序接口](designer/interface.md)。新方案使用 `python-v1`，旧版标量程序仅用于回放。初始源码位于 `designer/initial/`，运行时编辑的是每个任务独立的源码副本，最终随硬件保存在 `submission.json`。
+
+| 设备 | 每 50 ms 调用一次 | 返回值 |
+|---|---|---|
+| [相机](designer/initial/camera.py) | `step(rgb, time_s)`，直接接收 RGB，可用 NumPy、OpenCV 重写全部视觉算法 | 四个自定义数值，或 `None` 不发送 |
+| [车 A](designer/initial/car_a.py)、[车 B](designer/initial/car_b.py) | `step(time_s, message, age_s, force_n)`，消息失效时消息与年龄为 `None`，无传感器时力为 `None` | 左、右轮速度，外部限幅至 0–4 rad/s |
+
+每个设备使用独立 CPython 子进程，支持函数、类、循环和跨帧状态，每个包裹重新初始化。相机不再由宿主预先识别目标；`silent_frames` 只统计未发送消息的帧数，不代表识别失败。延迟、丢包、传感器采样、计价和评分由宿主控制。
+
+运行需要 Linux、`libseccomp.so.2` 和可用的 seccomp 过滤器，不可用时拒绝运行，不回退到宿主执行。子进程使用干净环境和预加载模块；提交程序不允许打开文件、创建网络连接或新进程。相机/每辆车的额外虚拟地址空间分别为 384/8 MiB，单次回包超时 500/50 ms，单样本 CPU 上限 90/8 秒。这些是仿真保护预算，不代表麦昆实机性能或实时保证。处理不可信代码时仍建议在专用隔离环境运行整个实验。
+
+[任务清单](designer/tasks.json) 有三个训练任务（轻薄、偏心与膨胀、纸箱与紧实袋变质量），各可试跑两次。筛选任务可试跑三次，然后用同一套冻结软硬件测试五种袋和纸箱，每类各 60 g、150 g，共 12 场。每次设计预算 1200 元。先比较成功比例，同分时才接受平均硬件成本更低的完整提交。筛选集会反复使用，不能当作最终泛化测试。
+
+样本格式为 `[profile, seed, mass_g]`。旧的两项格式保留袋子采样质量或纸箱默认 100 g。质量包含配重；袋子种子改变几何和纹理，通信种子固定 42；纸箱尺寸固定 200×100×40 mm，种子用于通信丢包。由于两档质量也使用不同种子，分档成绩不是单独质量效应的对照实验。
+
+### 启动
+
+**本机 GPT-6.3 Astra**：安装下述 Python 和 Node 依赖后，在仓库根目录、已激活 MuJoCo 虚拟环境的情况下执行：
+
+```bash
+bash PhysicalMARSI/run_astra.sh
+```
+
+从旧运行的入选 Harness 热启动时追加 `--seed-bundle /绝对路径/旧运行/candidates/入选版本 --rounds 5 --proposals-per-round 3 --timeout 2400`。新实验的 `candidates/H0` 始终指本次起点，原版本见 `dualevo_report.json` 的 `seed_source` 与 `seed`。不继承旧评分或轨迹库。设置 `MARSI_GZIP_CONTACTS=1` 可将原始接触日志无损压缩为 `contacts.csv.gz`。
+
+执行者、提案者、摘要模型都使用 `http://127.0.0.1:4141/v1/responses` 上的 `gpt-6.3-astra`。本机代理无需客户端密钥时使用占位值；如代理要求认证，通过 `MARSI_ASTRA_KEY` 传入。`PYTHON` 可指定虚拟环境的解释器路径。脚本默认运行一轮、一个提案，输出到 `PhysicalMARSI/runs/astra_时间戳/`。可追加 `--rounds 2 --proposals-per-round 2` 等 CLI 参数。真实实验会消耗代理上游模型额度，访问本机代理不代表离线推理。
+
+**其他模型（vLLM 示例）**
+
+从仓库根目录执行，使用同一 Python 环境和 Node.js（已测试 Node 22）。示例假定已在本机 8000 端口部署支持流式工具调用的模型；按实际服务调整 executor patch 和 proposer 参数。摘要模型默认跟随 proposer，也可设置 `DSH_SUMMARY_BASE_URL`、`DSH_SUMMARY_MODEL` 和对应密钥。每次实验用新输出目录。
+
+```bash
+python -m pip install -r PhysicalMARSI/requirements.txt
+(cd dsh_complex && npm ci --ignore-scripts)
+cd DualEvo
+export DSH_SUMMARY_API=chat/completions
+python -m dual_evo evolve-dsh --dsh-repo ../dsh_complex \
+  --dsh-tasks ../PhysicalMARSI/designer/tasks.json \
+  --executor-patch ../dsh_complex/examples/patches/vllm_qwen35_4b_nothink.json \
+  --proposer-base-url http://127.0.0.1:8000/v1 --proposer-model Qwen/Qwen3.5-4B \
+  --proposer-expert-prior ../PhysicalMARSI/designer/prior.txt \
+  --no-pareto-feedback --proposer-web-search none --evolution-wiki \
+  --rounds 2 --proposals-per-round 1 --timeout 900 --output-dir ../PhysicalMARSI/runs/dualevo01
+```
+
+无需真实模型的联调：在 `DualEvo/` 下运行 `MARSI_E2E=1 DSH_COMPLEX_REPO=../dsh_complex python -m pytest tests/test_dsh_backend.py -k physical`。测试需要 pytest、本地回环网络和可用的 MuJoCo 渲染环境。模型回复由脚本生成，仿真和筛选真实执行。
+
+### 查看与回放
+
+`dualevo_report.json` 记录入选版本，`candidates/` 保存 Harness，`stream_memory/` 保存进化经验。`robots/<run_id>/` 下的 `state.json`、`submission.json`、`test_*`、`grade_*` 和 `grade.json` 分别对应设计状态、冻结方案、试跑、评分样本和评分汇总。回放时从 `physical_tasks.json` 选对应的 profile 和 seed；示例为 `train-light` 的第一个评分样本。从 `PhysicalMARSI/` 执行，替换实际运行 ID：
+
+```bash
+python experiment.py --submission 'runs/dualevo01/robots/<run_id>/submission.json' \
+  --profile flat --parcel-seed 201 --render-scale 1 --out runs/replay01
+```
+
+回放指定质量时需追加 `--mass-g`，例如袋子 `--profile flat --parcel-seed 411 --mass-g 60`，纸箱 `--packaging carton --seed 422 --mass-g 150`。回放应使用相同的渲染后端和运行环境。`--suite holdout` 可以额外检查冻结方案在保留样本上的表现，不用于调参。
 
 ## 目录
 
@@ -80,7 +142,7 @@ python experiment.py --suite holdout --render-scale 1 --out runs/holdout01
 
 ## 材料与计费
 
-由实体体积乘密度算质量。每件加固定安装费 0.4 元和 0.3 g。下列板、管、连接件费率是研究假设，不是供应商报价；板材按名义厚度，不含加工误差。材料只改变质量、外形、颜色和成本，沿用原推板摩擦参数 0.55，没有依据材料名虚构强度或断裂阈值。
+由实体体积乘密度算质量。每件加固定安装费 0.4 元和 0.3 g。下列板、管、连接件费率是研究假设，不是供应商报价；板材按名义厚度，不含加工误差。所有材料沿用推板摩擦参数 0.55。
 
 | 材料 | 密度 g/cm³ | 费用 |
 | --- | ---: | --- |
@@ -89,8 +151,17 @@ python experiment.py --suite holdout --render-scale 1 --out runs/holdout01
 | [Easy Composites 碳纤维板](https://www.easycomposites.co.uk/high-strength-carbon-fibre-sheet) | 1.33（所选参考板材） | 按厚度计板面积 + 周长 × 0.015 元/mm |
 | [Aalco 6061-T6 铝管](https://www.aalco.co.uk/datasheets/Aluminium-Alloy-6061-T6-Extrusions_145.ashx) | 2.70 | 规格单价 × 长度 + 两端切断费 |
 
-## 观察碰撞，不做处理
+## 强度与损坏（physical-marsi/2）
+
+`config/catalog.json` 的 `strength_policy` 冻结强度和弹性模量（MPa）：PLA 85.1/3283，FR4 530.9/21910，碳板 443/10300，铝管 240/70000。碳板用参考表的拉伸数据代替抗弯参数，铝管按屈服而非断裂。材料牌号、打印方向、铺层和连接工艺会影响实物，数值仅用于仿真筛选。回放旧提交按新目录重新计算。
+
+1. 按到车体的最少连接次数建立承载路径，同层优先选择序号小的支撑，不分摊多支点载荷。把支撑包围盒投影到本件局部坐标，按安装区到本件及下游件外缘的最大悬伸估算各轴力臂 L。斜装、点接触和管夹均为近似。
+2. 矩形件沿各轴取截面短边 t，长边取最多 10 mm 有效宽度 b，I=bt³/12。空心管仅沿管轴计算，I=π(D⁴−d⁴)/64，t 取外径。各非零悬伸的弯曲极限 F=2σI/(tL)，取最小值；无悬伸时仅检查连接。估算挠度取各轴最大 FL³/(3EI)，不改变刚体动力学。
+3. `bill.strength[车号][件号]` 返回材料极限与假定连接上限 60 N 的较小值 `estimated_break_force_n`，除以安全系数 3 得 `allowable_force_n`。例如中心 [40.5,0,16.5] 的 1×80×30 mm FR4 板，最大悬伸 19.5 mm，估算极限 45.38 N，允许 15.13 N。
+4. 每毫秒按件累加任意方向的接触力模长，含地面、感应片及下游件，经安装路径传给父件。任一件严格超过允许值立即终止，记为 `hardware_failure`，不计成功。`result.failure` 标明首个超限件、步起点、力和限制模式，`result.part_loads` 记录所有件的峰值、估算挠度和损坏标志。此规则不等于实物已经断裂，不模拟碎片、疲劳、扭转或屈曲。
+
+## 原始碰撞记录
 
 - `contacts.csv`：每 1 ms 在 `mj_step` 后从 [mj_contactForce](https://mujoco.readthedocs.io/en/3.5.0/APIreference/APIfunctions.html#mj-contactforce) 读取推板、管件及感应片的逐点接触力。`step_start_ms` 是力对应的步起点，`contact_id` 仅在当前步有效。记录接触系三分量、世界系作用在零件上的三分量、位置、模长和对方几何体。没有接触的步不写此表。
 - `steps.csv`：每个物理步，包括无接触的零值。`sum_norm_*` 为各点力模长之和，不是矢量合力、传感器读数或内部应力。`sensor_*` 仅供比较，空白表示未安装。
-- `trajectory.csv`：20 Hz 视觉、控制和评测真值；`start.png`、`end.png` 是相机原始输入；`report.json` 包含设计、参数快照、费用、任务结果和按接触对象划分的峰值与时刻。无力滤波、限峰、接触特调、损坏判定或碰撞早停。初始 300 ms 静置期间同样记录接触。
+- `trajectory.csv`：20 Hz 视觉、控制和评测真值；`start.png`、`end.png` 是相机视图；`report.json` 包含设计、参数快照、费用、任务结果和按接触对象划分的峰值与时刻。无力滤波、限峰或接触特调。初始 300 ms 静置期间同样记录接触并检查损坏。

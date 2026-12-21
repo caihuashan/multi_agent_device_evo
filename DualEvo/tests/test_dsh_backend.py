@@ -3,6 +3,7 @@ import json
 import os
 from pathlib import Path
 import shutil
+import sys
 import tempfile
 import threading
 import unittest
@@ -46,7 +47,25 @@ class Handler(BaseHTTPRequestHandler):
         if body["model"] == "native-executor-fixture":
             observed = [m for m in messages if m["role"] == "tool"]
             tools = {t["function"]["name"] for t in body.get("tools", [])}
-            if "diag_identifier" in tools and not observed:
+            if 'marsi_read' in tools:
+                self.server.designer_tools.append(tools)
+                actions = [('marsi_read', {'key': 'design'})]
+                if 'Audit the bill' in str(messages[0]):
+                    design = json.loads(observed[0]['content'])['design'] if observed else None
+                    if design:
+                        design['hardware']['cars'][0]['sensor_on'] = None
+                        actions.append(('marsi_edit', {'changes': json.dumps({'hardware': design['hardware'],
+                            'car_a.py': design['car_a.py'].replace('return speed, speed', 'return (speed, speed)')})}))
+                if 'trial required' in str(messages):
+                    actions.append(('marsi_test', {'profile': 'flat'}))
+                actions.append(('marsi_submit', {'note': 'Ready'}))
+                if len(observed) < len(actions):
+                    name, args = actions[len(observed)]
+                    delta = {'tool_calls': [{'index': 0, 'id': f'marsi-{len(observed)}', 'type': 'function',
+                                             'function': {'name': name, 'arguments': json.dumps(args)}}]}
+                else:
+                    delta = {'content': 'Finished'}
+            elif "diag_identifier" in tools and not observed:
                 delta = {"tool_calls": [{"index": 0, "id": "diag-1", "type": "function",
                          "function": {"name": "diag_identifier", "arguments": "{}"}}]}
             elif not observed:
@@ -124,6 +143,9 @@ class Handler(BaseHTTPRequestHandler):
             reply = dict(direction="Preserve literal identifier representation", component=component, value=value, evidence_refs=refs, rationale="Preserve verbatim identifiers.")
             if "policy" in parent and component == "tool":
                 reply.update(path=["diagnostics", "diag_identifier"], enable_in_phases={"copy": ["diag_identifier"]})
+            if 'robot designer' in parent['prompt']:
+                reply = dict(direction='Check submissions', component='prompt', evidence_refs=refs,
+                             value=parent['prompt']+' Audit the bill before submitting.', rationale='Avoid incomplete designs.')
         elif "parent" in payload:
             raise AssertionError("Native evolution must not issue a separate direction-planning request")
         elif payload.get("dimension") == "harness_module":
@@ -158,6 +180,122 @@ class Handler(BaseHTTPRequestHandler):
 
 
 class DshBackendTest(unittest.TestCase):
+    @unittest.skipUnless(os.environ.get('MARSI_E2E'), 'requires Linux, seccomp and OpenCV')
+    def test_physical_python_devices(self):
+        from contextlib import ExitStack
+        from dual_evo.physical import ROOT
+        import numpy as np
+        with patch.object(sys, 'path', [str(ROOT), *sys.path]):
+            from marsi.python_devices import CAT, ProgramError, PythonDevices, Worker
+
+        design = json.loads((ROOT/'designer/initial.json').read_text())
+        design['camera.py'] = '''import numpy as np
+import cv2
+def step(rgb, time_s):
+    gray = cv2.cvtColor(rgb, cv2.COLOR_RGB2GRAY)
+    return np.mean(gray), rgb[0, 0, 0], rgb[0, 0, 2], time_s
+'''
+        design['car_a.py'] = design['car_b.py'] = '''class Controller:
+    def __init__(self):
+        self.count = 0
+    def step(self, time_s, message, age_s, force_n):
+        self.count += 1
+        return self.count, force_n if force_n is not None else -1
+step = Controller().step
+'''
+        camera = CAT['cameras']['pi2']
+        rgb = np.zeros((*camera['render_px'][::-1], 3), dtype=np.uint8)
+        rgb[:, :, 0] = 255
+        with PythonDevices(camera, 'box', design) as devices:
+            self.assertEqual(devices.observe(rgb, 500)[1], (76, 255, 0, .5))
+            self.assertEqual(devices.drive(0, None, None, 0), (1, 0))
+            self.assertEqual(devices.drive(0, None, 8, 50), (2, 4))
+            self.assertEqual(devices.drive(1, None, 1, 50), (1, 1))
+        for body in ('return 1, 2, 3', 'return float("nan"), 1', 'while True: pass',
+                     'open("/dev/null"); return 0, 0'):
+            with self.subTest(body=body), ExitStack() as stack:
+                worker = Worker(stack, 'car_a.py', 'def step(*args):\n    '+body)
+                with self.assertRaises(ProgramError):
+                    worker.step([0, None, None, None])
+
+    def test_physical_case_isolation(self):
+        from dual_evo.physical import ROOT, validate_tasks
+        tasks = json.loads((ROOT/'designer/tasks.json').read_text())
+        validate_tasks(tasks)
+        cases = tasks['pareto'][0]['grade']
+        self.assertEqual(len(cases), 12)
+        self.assertEqual({(profile, mass) for profile, _, mass in cases},
+                         {(profile, mass) for profile in ('flat', 'loose', 'packed', 'offcenter', 'puffy', 'carton')
+                          for mass in (60, 150)})
+        with patch.dict(tasks['pareto'][0], grade=[['carton', 500, -1]]):
+            with self.assertRaisesRegex(ValueError, 'mass'):
+                validate_tasks(tasks)
+        tasks['pareto'][0]['grade'] = tasks['stream'][0]['dev']
+        with self.assertRaisesRegex(ValueError, 'disjoint'):
+            validate_tasks(tasks)
+
+    @unittest.skipUnless(os.environ.get('MARSI_E2E'), 'requires MuJoCo and OpenCV')
+    def test_physical_submission_limits(self):
+        from dual_evo.physical import DesignerRuntime
+        from types import SimpleNamespace
+        with tempfile.TemporaryDirectory() as tmp:
+            def call(action, payload):
+                return DesignerRuntime.bridge(SimpleNamespace(timeout=30), Path(tmp), action, payload)
+
+            call('init', dict(trials=0, budget_cny=1200, dev=[['flat', 1]]))
+            initial = call('read', 'design')
+            for edit in ({'car_a.py': 'import os'}, {'total_cny': 0}):
+                with self.assertRaises(RuntimeError):
+                    call('edit', json.dumps(edit))
+            self.assertEqual(initial, call('read', 'design'))
+            hardware = initial['design']['hardware']
+            for car in hardware['cars']:
+                car.update(parts=[dict(material='fr4', size_mm=[2, 64, 24], center_mm=[41, 0, 13])], sensor_on=None)
+            quote = call('edit', json.dumps({'hardware': hardware}))
+            self.assertIs(quote['within_budget'], True)
+            self.assertEqual(quote['bill']['total_cny'], 1148.77)
+            with self.assertRaisesRegex(RuntimeError, 'budget exhausted'):
+                call('test', 'flat')
+            call('submit', 'initial')
+            with self.assertRaisesRegex(RuntimeError, 'Already submitted'):
+                call('edit', json.dumps({'car_a.py': 'left = 0\nright = 0'}))
+
+    @unittest.skipUnless(os.environ.get('MARSI_E2E'), 'requires MuJoCo, EGL and native DSH')
+    def test_physical_designer(self):
+        from dual_evo.physical import ROOT
+        with tempfile.TemporaryDirectory() as tmp, ThreadingHTTPServer(('127.0.0.1', 0), Handler) as server:
+            server.designer_tools, server.wiki_contexts, server.edit_prompts, server.proposal_packets = [], [], [], []
+            threading.Thread(target=server.serve_forever, daemon=True).start()
+            self.addCleanup(server.shutdown)
+            work = Path(tmp)
+            endpoint = f'http://127.0.0.1:{server.server_port}/v1'
+            model = 'native-executor-fixture'
+            config = json.loads((ROOT.parent/'dsh_complex/examples/patches/vllm_qwen35_4b_nothink.json').read_text())
+            config[0]['config']['model'] = model
+            provider = config[1]['config']['providers']['vllm-local']
+            provider.update(baseURL=endpoint, apiKeyEnv='DSH_TEST_TOKEN')
+            provider['models'][0].update(id=model, name=model)
+            (work/'model.json').write_text(json.dumps(config))
+            tasks = {'domain': 'physical_marsi'}
+            for index, phase in enumerate(('stream', 'pareto')):
+                tasks[phase] = [dict(task_id=phase, prompt='trial required' if index == 0 else 'Submit a robot',
+                                     trials=1, budget_cny=1200, dev=[['flat', 10+index]], grade=[['flat', 1000+index]])]
+            (work/'tasks.json').write_text(json.dumps(tasks))
+            output = Path(os.environ.get('MARSI_TEST_OUTPUT', work/'experiment'))
+            with patch.dict(os.environ, DSH_TEST_TOKEN='offline-test', DSH_SUMMARY_BASE_URL=endpoint,
+                            DSH_SUMMARY_MODEL='summary-fixture', DSH_SUMMARY_API='chat/completions'):
+                main(['evolve-dsh', '--dsh-tasks', str(work/'tasks.json'), '--executor-patch', str(work/'model.json'),
+                      '--output-dir', str(output), '--rounds', '1', '--proposals-per-round', '1', '--timeout', '180',
+                      '--proposer-base-url', endpoint, '--proposer-model', 'repair-fixture', '--proposer-web-search', 'none',
+                      '--proposer-expert-prior', str(ROOT/'designer/prior.txt')])
+            report = json.loads((output/'dualevo_report.json').read_text())
+            self.assertTrue(server.designer_tools)
+            self.assertFalse({'bash','read','write'} & set.union(*server.designer_tools))
+            self.assertNotEqual(report['seed'], report['final_revision'], report['rounds'][0]['candidates'])
+            self.assertEqual(len(list((output/'robots').glob('*/submission.json'))), 3)
+            self.assertEqual(len(list((output/'robots').glob('*/test_0/report.json'))), 1)
+            self.assertEqual(report['rounds'][0]['candidates'][0]['gate_runtime_telemetry']['mean_cost_cny'], 1151.65)
+
     def test_rejects_incomplete_seed(self):
         with tempfile.TemporaryDirectory() as tmp:
             seed = Path(tmp)

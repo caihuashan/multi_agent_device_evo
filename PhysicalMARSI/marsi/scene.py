@@ -92,7 +92,7 @@ def car_xml(index, parts, start):
     return body, ''.join(motors)
 
 
-def build(camera, assemblies, task, packaging='carton', parcel=None):
+def build(camera, assemblies, task, packaging='carton', parcel=None, mass_g=None):
     if packaging not in PACKAGING:
         raise ValueError(f'Unknown packaging: {packaging}')
     cylinder = task == 'cylinder'
@@ -117,6 +117,10 @@ def build(camera, assemblies, task, packaging='carton', parcel=None):
         shape = 'type="mesh" mesh="hull"'
         ballast_x = parcel.content_offset_mm[0] / 1000
         ballast_y += parcel.content_offset_mm[1] / 1000
+    if mass_g is not None:
+        if not 0 < mass_g <= 1000:
+            raise ValueError('Expected parcel mass in (0, 1000] grams')
+        mass = mass_g / 1000
     surface = 'rgba="0 0 0 0"' if pouch else 'material="wrap"'
     shell = '<geom type="mesh" mesh="pouch" material="wrap" mass="0" contype="0" conaffinity="0"/>' if pouch else ''
     ballast = ''

@@ -1,0 +1,52 @@
+[
+  {
+    "id": "agent-default-model",
+    "config": {
+      "provider": "copilot-proxy",
+      "model": "gpt-6.3-astra"
+    }
+  },
+  {
+    "id": "llm-pi-ai",
+    "config": {
+      "providers": {
+        "copilot-proxy": {
+          "displayName": "Copilot API Reverse Proxy",
+          "api": "openai-responses",
+          "baseURL": "http://127.0.0.1:4141/v1",
+          "apiKeyEnv": "MARSI_ASTRA_KEY",
+          "reasoning": "medium",
+          "streamIdleTimeoutMs": 300000,
+          "models": [
+            {
+              "id": "gpt-6.3-astra",
+              "name": "GPT-6.3 Astra",
+              "contextWindow": 1050000,
+              "maxTokens": 16384,
+              "reasoningEfforts": {
+                "low": "low",
+                "medium": "medium",
+                "high": "high"
+              }
+            }
+          ]
+        }
+      }
+    }
+  },
+  { "id": "session-title-llm", "disabled": true },
+  { "id": "agent-instructions", "disabled": true },
+  { "id": "skill-filesystem", "disabled": true },
+  { "id": "tool-web", "disabled": true },
+  { "id": "plan-mode", "disabled": true },
+  { "id": "tool-ralph", "disabled": true },
+  { "id": "tool-goal", "disabled": true },
+  { "id": "tool-jobs", "disabled": true },
+  { "id": "tool-todo", "disabled": true },
+  { "id": "tool-str-replace-editor", "disabled": true },
+  { "id": "tool-workflow", "disabled": true },
+  { "id": "tool-subagent", "disabled": true },
+  { "id": "tool-subagent-fork", "disabled": true },
+  { "id": "tool-subagent-control", "disabled": true },
+  { "id": "tool-subagent-list-agents", "disabled": true }
+]

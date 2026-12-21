@@ -1,5 +1,5 @@
 {
-  "version": "physical-marsi/1",
+  "version": "physical-marsi/2",
   "price_policy": {"currency": "CNY", "frozen_cny_per_usd": 7.0, "joint_per_piece_cny": 0.4, "joint_per_piece_g": 0.3},
   "base": {
     "model": "DFRobot Maqueen V4.0 ROB0148-CN", "bare_cny": 235, "bare_g": 75.55,
@@ -21,6 +21,15 @@
     "source": "https://www.dfrobot.com/product-1841.html"
   },
   "envelope": {"x_mm": [40,75], "abs_y_mm": 45, "z_mm": [1,44], "max_added_g": 25, "max_parts": 16},
+  "strength_policy": {
+    "safety_factor": 3, "strip_width_mm": 10, "assumed_joint_limit_n": 60,
+    "properties": {
+      "pla": {"stress_mpa": 85.1, "modulus_mpa": 3283, "basis": "printed flexural specimen", "source": "https://polymaker.com/wp-content/tech-docs/PolyLite_PLA_PIS_EN_V1.1.pdf"},
+      "fr4": {"stress_mpa": 530.9, "modulus_mpa": 21910, "basis": "370HR cross direction flexural, rounded", "source": "https://www.isola-group.com/wp-content/uploads/data-sheets/370hr.pdf"},
+      "cfrp": {"stress_mpa": 443, "modulus_mpa": 10300, "basis": "proxy only: minimum listed tensile strength and Young modulus across stocks, not flexural strength", "source": "https://media.easycomposites.co.uk/datasheets/EC-TDS-High-Strength-Carbon-Sheet.pdf"},
+      "al6061": {"stress_mpa": 240, "modulus_mpa": 70000, "basis": "T6 proof stress, not fracture", "source": "https://www.aalco.co.uk/datasheets/Aluminium-Alloy-6061-T6-Extrusions_145.ashx"}
+    }
+  },
   "materials": {
     "pla": {"model": "Polymaker PolyLite PLA", "shape": "box", "density_g_cm3": 1.19, "min_mm": 1.2, "print_cny_g": 1.0, "rgb": [0.61,0.62,0.60], "source": "https://us.polymaker.com/products/polylite-pla", "rate_source": "https://library.cuhk.edu.cn/event/1128"},
     "fr4": {"model": "FR-4 glass epoxy", "shape": "sheet", "density_g_cm3": 1.85, "density_estimated": true, "stock_cny_cm2": {"1":0.01,"2":0.015,"3":0.023}, "cut_cny_mm": 0.005, "rgb": [0.32,0.44,0.29], "source": "https://www.isola-group.com/wp-content/uploads/data-sheets/370hr.pdf"},

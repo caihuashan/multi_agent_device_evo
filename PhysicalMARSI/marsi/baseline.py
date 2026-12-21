@@ -16,14 +16,14 @@ class Vision:
         self.pattern = cv2.resize(template, (round(.083/self.scale), round(.078/self.scale)), interpolation=cv2.INTER_AREA)
         self.last = None
 
-    def locate(self, rgb):
+    def locate(self, rgb, threshold=.24, kernel=3, min_area=.003, kraft_min=83, plastic_min=10):
         gray = cv2.cvtColor(rgb, cv2.COLOR_RGB2GRAY)
         height, width = self.pattern.shape
         scores = cv2.matchTemplate(gray, self.pattern, cv2.TM_CCOEFF_NORMED)
         points = []
         for _ in range(2):
             _, score, _, (col, row) = cv2.minMaxLoc(scores)
-            if score < .24:
+            if score < threshold:
                 return None
             points.append((col + width/2, row + height/2))
             scores[max(0,row-height):row+height, max(0,col-width):col+width] = -1
@@ -33,13 +33,15 @@ class Vision:
             points.reverse()
         self.last = points
         hsv = cv2.cvtColor(rgb, cv2.COLOR_RGB2HSV)
-        kraft = cv2.inRange(hsv, (6, 83, 65), (25, 255, 255))
-        plastic = cv2.inRange(hsv, (95, 10, 40), (125, 100, 205))
-        mask = cv2.morphologyEx(kraft | plastic, cv2.MORPH_CLOSE, np.ones((3, 3), np.uint8))
+        kraft = cv2.inRange(hsv, (6, kraft_min, 65), (25, 255, 255))
+        plastic = cv2.inRange(hsv, (95, plastic_min, 40), (125, 100, 205))
+        mask = cv2.morphologyEx(kraft | plastic, cv2.MORPH_CLOSE, np.ones((kernel, kernel), np.uint8))
         contours, _ = cv2.findContours(mask, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
-        if not contours or max(map(cv2.contourArea, contours)) < 0.003 / self.load_scale**2:
+        if not contours or max(map(cv2.contourArea, contours)) < min_area / self.load_scale**2:
             return None
-        col, _, span, _ = cv2.boundingRect(max(contours, key=cv2.contourArea))
+        col, row, span, extent = cv2.boundingRect(max(contours, key=cv2.contourArea))
+        self.lateral = [(rgb.shape[0]/2-point[1])*self.scale for point in points]
+        self.cargo_y = (rgb.shape[0]/2-row-extent/2)*self.load_scale
         return [(point[0]-self.origin)*self.scale for point in points], (col+span/2-self.origin)*self.load_scale
 
 

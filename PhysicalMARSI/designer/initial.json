@@ -1,0 +1,4 @@
+{
+  "detector": {"threshold": 0.24, "kernel": 3, "min_area": 0.003, "kraft_min": 83, "plastic_min": 10},
+  "runtime": "python-v1"
+}
