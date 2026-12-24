@@ -9,6 +9,8 @@ import re
 from dual_evo.copilot_proxy import copilot_chat_completion, extract_message_text
 from dual_evo.types import OrthogonalRepairDirection
 
+PHYSICAL_DOMAINS = {'cooperative_transport', 'energy_assembly', 'physical_marsi', 'physical_marsi_rm'}
+
 
 def _ask(proposer, instruction, evidence, tokens):
     response = copilot_chat_completion(
@@ -115,7 +117,7 @@ def select_directions(proposer, report, parent, domain, limit, *, budget=64000, 
         audit["proposal_mode"] = "joint"
         if windows is None:
             windows = evidence_windows(rows, report["round_id"], limit)
-        if domain == 'physical_marsi' and rows and not failed and limit > 0:
+        if domain in PHYSICAL_DOMAINS and rows and not failed and limit > 0:
             windows = [dict(title='Reduce manufacturing cost', route='physical_cost', task_ids=[],
                             protect_task_ids=sorted(rows)[:3],
                             rationale='Inspect successful design traces for avoidable costs without losing deliveries.')]
@@ -206,7 +208,7 @@ def _direction_records(selections, audit, rows, failed, parent, domain, limit):
         title, reason = selection.get("title"), selection.get("rationale")
         if not all(isinstance(s, str) and s.strip() for s in (title, reason)):
             raise ValueError("Stream direction needs a title and rationale")
-        cost_only = domain == 'physical_marsi' and not failed and selection.get('route') == 'physical_cost'
+        cost_only = domain in PHYSICAL_DOMAINS and not failed and selection.get('route') == 'physical_cost'
         for field, candidates, low, high in (("task_ids", failed, 0 if cost_only else 1, 6),
                 ("protect_task_ids", rows.keys() - failed, 1 if cost_only else 0, 3)):
             ids = selection.get(field)

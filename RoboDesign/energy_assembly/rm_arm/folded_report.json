@@ -1,0 +1,701 @@
+{
+  "chassis": {
+    "station_spacing_m": 3.0,
+    "deck_size_m": [
+      0.54,
+      0.32,
+      0.064
+    ],
+    "deck_offset_m": [
+      0.15,
+      0.135,
+      0
+    ],
+    "deck_mass_kg": 14,
+    "wheelbase_m": 0.44,
+    "track_m": 0.52,
+    "wheel_radius_m": 0.065,
+    "wheel_width_m": 0.045,
+    "wheel_motor": "4310",
+    "turret_height_m": 0.09,
+    "low_joints_deg": [
+      45,
+      0,
+      -180,
+      90,
+      0,
+      0
+    ]
+  },
+  "arm": {
+    "links_m": [
+      0.54,
+      0.44
+    ],
+    "tool_m": 0.17,
+    "motors": [
+      "4340",
+      "6248P",
+      "4340",
+      "4310",
+      "4310",
+      "4310"
+    ],
+    "gripper_motor": "4310",
+    "sensors": {
+      "sen0297": 2,
+      "vl53l1x": 1
+    }
+  },
+  "extension_modes": [
+    "box"
+  ],
+  "passed": true,
+  "production_verified": false,
+  "trials": [
+    {
+      "source": 0,
+      "seed": 42,
+      "success": true,
+      "controller_error": null,
+      "scoring_error": null,
+      "duration_s": 27.526,
+      "low_mm": 232.0543614963114,
+      "inspection": {
+        "frames": 13765,
+        "storage_mm": [
+          580.586491344516,
+          569.0015986151387,
+          232.0543614963114
+        ],
+        "peak_mm": [
+          954.7711503977605,
+          748.6300423635563,
+          1001.8453045370106
+        ],
+        "fixed_sphere_radius_mm": 2386.637136985979,
+        "storage_ok": true,
+        "box_ok": true,
+        "sphere_ok": false,
+        "motor_gap_mm": 28.38391178407437,
+        "closest": [
+          "flange_wrist_3",
+          "plug_grip",
+          "verify"
+        ],
+        "motors_ok": true,
+        "interference": null
+      },
+      "travel_m": [
+        2.019988289081481,
+        8.142311958003745e-07,
+        -7.086242197335002e-07
+      ],
+      "peak_tilt_deg": 0.00154101034616651,
+      "peak_arm_nm": [
+        1.313737129101185,
+        12.017612839437769,
+        7.85041712181373,
+        0.8818497491340119,
+        0.897299875403722,
+        0.46473501831225666
+      ],
+      "peak_wheel_rpm": 96.09534383814271,
+      "peak_wheel_nm": 0.16990142677241543,
+      "final_speed_m_s": 4.543745517650487e-05,
+      "separation_m": 0.10165167111056703
+    },
+    {
+      "source": 1,
+      "seed": 43,
+      "success": true,
+      "controller_error": null,
+      "scoring_error": null,
+      "duration_s": 27.526,
+      "low_mm": 232.05426774221226,
+      "inspection": {
+        "frames": 13765,
+        "storage_mm": [
+          580.5863941416907,
+          569.0015955300323,
+          232.05426774221226
+        ],
+        "peak_mm": [
+          821.4537467184471,
+          748.6283075243159,
+          908.8462578935928
+        ],
+        "fixed_sphere_radius_mm": 2386.451257890689,
+        "storage_ok": true,
+        "box_ok": true,
+        "sphere_ok": false,
+        "motor_gap_mm": 28.37956993828798,
+        "closest": [
+          "flange_wrist_3",
+          "plug_grip",
+          "verify"
+        ],
+        "motors_ok": true,
+        "interference": null
+      },
+      "travel_m": [
+        2.0199881691763646,
+        9.183928159073318e-07,
+        -7.086159549279936e-07
+      ],
+      "peak_tilt_deg": 0.0015382300252984743,
+      "peak_arm_nm": [
+        1.300156889701981,
+        11.343824307028289,
+        7.596424830247556,
+        0.9676371632806062,
+        0.7630323516839139,
+        0.4660242954742995
+      ],
+      "peak_wheel_rpm": 96.09647895881437,
+      "peak_wheel_nm": 0.1698085028268035,
+      "final_speed_m_s": 4.287761193386729e-05,
+      "separation_m": 0.10129015871058587
+    },
+    {
+      "source": 2,
+      "seed": 44,
+      "success": true,
+      "controller_error": null,
+      "scoring_error": null,
+      "duration_s": 30.526,
+      "low_mm": 232.054487071872,
+      "inspection": {
+        "frames": 15265,
+        "storage_mm": [
+          580.5865783917479,
+          569.0016062492618,
+          232.054487071872
+        ],
+        "peak_mm": [
+          1079.9170293007862,
+          748.7118004205597,
+          905.1223275503826
+        ],
+        "fixed_sphere_radius_mm": 2386.5763717186787,
+        "storage_ok": true,
+        "box_ok": true,
+        "sphere_ok": false,
+        "motor_gap_mm": 28.29472682979055,
+        "closest": [
+          "flange_wrist_3",
+          "plug_grip",
+          "verify"
+        ],
+        "motors_ok": true,
+        "interference": null
+      },
+      "travel_m": [
+        2.019987887842499,
+        2.3263946347107378e-07,
+        -7.087537602507021e-07
+      ],
+      "peak_tilt_deg": 0.0015470470349890244,
+      "peak_arm_nm": [
+        1.461050371185717,
+        16.100056210604688,
+        7.236902424728526,
+        0.9441955726415306,
+        0.6868828565109001,
+        0.49052945191277353
+      ],
+      "peak_wheel_rpm": 96.09524047110082,
+      "peak_wheel_nm": 0.16983324017589668,
+      "final_speed_m_s": 4.2583116050949824e-05,
+      "separation_m": 0.10164844917375028
+    },
+    {
+      "source": 3,
+      "seed": 45,
+      "success": true,
+      "controller_error": null,
+      "scoring_error": null,
+      "duration_s": 30.526,
+      "low_mm": 232.05419083362776,
+      "inspection": {
+        "frames": 15265,
+        "storage_mm": [
+          580.5864457534288,
+          569.0015947778122,
+          232.05419083362776
+        ],
+        "peak_mm": [
+          1110.2072668618428,
+          748.6732164883521,
+          905.0856214473253
+        ],
+        "fixed_sphere_radius_mm": 2386.418306163163,
+        "storage_ok": true,
+        "box_ok": true,
+        "sphere_ok": false,
+        "motor_gap_mm": 28.296262304212995,
+        "closest": [
+          "flange_wrist_3",
+          "plug_grip",
+          "verify"
+        ],
+        "motors_ok": true,
+        "interference": null
+      },
+      "travel_m": [
+        2.019987926280892,
+        2.569842798560984e-07,
+        -7.088327206722367e-07
+      ],
+      "peak_tilt_deg": 0.0015369592772766024,
+      "peak_arm_nm": [
+        1.4441023467256335,
+        15.640620606444905,
+        6.874023740979981,
+        0.9639675227863433,
+        0.5926895122854489,
+        0.8908287412800734
+      ],
+      "peak_wheel_rpm": 96.0956593134101,
+      "peak_wheel_nm": 0.17008810002135813,
+      "final_speed_m_s": 4.094151911353025e-05,
+      "separation_m": 0.10154476857779378
+    },
+    {
+      "source": 4,
+      "seed": 46,
+      "success": true,
+      "controller_error": null,
+      "scoring_error": null,
+      "duration_s": 27.526,
+      "low_mm": 232.05406519044703,
+      "inspection": {
+        "frames": 13765,
+        "storage_mm": [
+          580.5869620596537,
+          569.0015904232388,
+          232.05406519044703
+        ],
+        "peak_mm": [
+          777.3329538745551,
+          748.5663571419419,
+          905.0192838553851
+        ],
+        "fixed_sphere_radius_mm": 2386.4933160243872,
+        "storage_ok": true,
+        "box_ok": true,
+        "sphere_ok": false,
+        "motor_gap_mm": 28.344216601920483,
+        "closest": [
+          "flange_wrist_3",
+          "plug_grip",
+          "verify"
+        ],
+        "motors_ok": true,
+        "interference": null
+      },
+      "travel_m": [
+        2.0199881598636646,
+        7.905322606527321e-07,
+        -7.082248015682913e-07
+      ],
+      "peak_tilt_deg": 0.001532825934429555,
+      "peak_arm_nm": [
+        1.334669118431576,
+        11.261552308339864,
+        7.1779174443379326,
+        0.8523810559293079,
+        0.7214462986061838,
+        0.8427418336311558
+      ],
+      "peak_wheel_rpm": 96.09729147867189,
+      "peak_wheel_nm": 0.16996551447492686,
+      "final_speed_m_s": 4.242710932901693e-05,
+      "separation_m": 0.1013959503882693
+    },
+    {
+      "source": 5,
+      "seed": 47,
+      "success": true,
+      "controller_error": null,
+      "scoring_error": null,
+      "duration_s": 30.526,
+      "low_mm": 232.05436116365544,
+      "inspection": {
+        "frames": 15265,
+        "storage_mm": [
+          580.5863187963861,
+          569.0015945943702,
+          232.05436116365544
+        ],
+        "peak_mm": [
+          879.1498338203188,
+          748.5524411644411,
+          905.0920386622953
+        ],
+        "fixed_sphere_radius_mm": 2386.584882266784,
+        "storage_ok": true,
+        "box_ok": true,
+        "sphere_ok": false,
+        "motor_gap_mm": 28.319109806184954,
+        "closest": [
+          "flange_wrist_3",
+          "plug_grip",
+          "verify"
+        ],
+        "motors_ok": true,
+        "interference": null
+      },
+      "travel_m": [
+        2.0199882180111324,
+        3.715079474053695e-07,
+        -7.087781419556904e-07
+      ],
+      "peak_tilt_deg": 0.001538669008260203,
+      "peak_arm_nm": [
+        1.303819260367737,
+        11.236677974894592,
+        6.845088593507097,
+        0.9004209561532648,
+        0.6614043524834935,
+        2.094684767021772
+      ],
+      "peak_wheel_rpm": 96.09598481972053,
+      "peak_wheel_nm": 0.16992671378581475,
+      "final_speed_m_s": 4.375028491219614e-05,
+      "separation_m": 0.1015496174819807
+    },
+    {
+      "source": 0,
+      "seed": 100,
+      "success": true,
+      "controller_error": null,
+      "scoring_error": null,
+      "duration_s": 27.526,
+      "low_mm": 232.05421277340292,
+      "inspection": {
+        "frames": 13765,
+        "storage_mm": [
+          580.5864653499815,
+          569.0015966841049,
+          232.05421277340292
+        ],
+        "peak_mm": [
+          954.7711906344186,
+          748.6319418895724,
+          1001.8442597035278
+        ],
+        "fixed_sphere_radius_mm": 2386.604681265965,
+        "storage_ok": true,
+        "box_ok": true,
+        "sphere_ok": false,
+        "motor_gap_mm": 28.386705568365894,
+        "closest": [
+          "flange_wrist_3",
+          "plug_grip",
+          "verify"
+        ],
+        "motors_ok": true,
+        "interference": null
+      },
+      "travel_m": [
+        2.019988394632146,
+        8.441315961782436e-07,
+        -7.087105538955418e-07
+      ],
+      "peak_tilt_deg": 0.0015382650916817733,
+      "peak_arm_nm": [
+        1.3065581220740499,
+        11.944189880532353,
+        7.853295497859369,
+        0.8832387594056573,
+        0.8936101690804252,
+        0.46590573493787213
+      ],
+      "peak_wheel_rpm": 96.09599136109807,
+      "peak_wheel_nm": 0.16976201224959706,
+      "final_speed_m_s": 4.4261185170087714e-05,
+      "separation_m": 0.10167983049924734
+    },
+    {
+      "source": 1,
+      "seed": 101,
+      "success": true,
+      "controller_error": null,
+      "scoring_error": null,
+      "duration_s": 27.526,
+      "low_mm": 232.05447768815446,
+      "inspection": {
+        "frames": 13765,
+        "storage_mm": [
+          580.5865888833191,
+          569.0016066109163,
+          232.05447768815446
+        ],
+        "peak_mm": [
+          821.4582045131937,
+          748.6302547898008,
+          908.84781098405
+        ],
+        "fixed_sphere_radius_mm": 2386.4454489781388,
+        "storage_ok": true,
+        "box_ok": true,
+        "sphere_ok": false,
+        "motor_gap_mm": 28.369162209955515,
+        "closest": [
+          "flange_wrist_3",
+          "plug_grip",
+          "verify"
+        ],
+        "motors_ok": true,
+        "interference": null
+      },
+      "travel_m": [
+        2.01998777177358,
+        1.0698209784720802e-06,
+        -7.084502528648118e-07
+      ],
+      "peak_tilt_deg": 0.0015471167672746334,
+      "peak_arm_nm": [
+        1.303886344294092,
+        11.290367850644174,
+        7.605857157298305,
+        0.9817700344080295,
+        0.7620835602864227,
+        0.46544838135652644
+      ],
+      "peak_wheel_rpm": 96.09638713948506,
+      "peak_wheel_nm": 0.16989126152741685,
+      "final_speed_m_s": 4.193017554739846e-05,
+      "separation_m": 0.10126720093820618
+    },
+    {
+      "source": 2,
+      "seed": 102,
+      "success": true,
+      "controller_error": null,
+      "scoring_error": null,
+      "duration_s": 30.526,
+      "low_mm": 232.05377677575686,
+      "inspection": {
+        "frames": 15265,
+        "storage_mm": [
+          580.5863600391986,
+          569.0015816010853,
+          232.05377677575686
+        ],
+        "peak_mm": [
+          1079.9183771048706,
+          748.7142216944504,
+          905.1259404595683
+        ],
+        "fixed_sphere_radius_mm": 2386.5473921583693,
+        "storage_ok": true,
+        "box_ok": true,
+        "sphere_ok": false,
+        "motor_gap_mm": 28.2973657218891,
+        "closest": [
+          "flange_wrist_3",
+          "plug_grip",
+          "verify"
+        ],
+        "motors_ok": true,
+        "interference": null
+      },
+      "travel_m": [
+        2.019988253400942,
+        9.404661838186001e-08,
+        -7.088584152853405e-07
+      ],
+      "peak_tilt_deg": 0.0015246334454364267,
+      "peak_arm_nm": [
+        1.4554645374629305,
+        16.02245607203988,
+        7.27016709751545,
+        0.9422673874924388,
+        0.68821155111619,
+        0.49083281567333065
+      ],
+      "peak_wheel_rpm": 96.09579061288069,
+      "peak_wheel_nm": 0.16983958504975533,
+      "final_speed_m_s": 4.166467687198138e-05,
+      "separation_m": 0.10165447578630851
+    },
+    {
+      "source": 3,
+      "seed": 103,
+      "success": true,
+      "controller_error": null,
+      "scoring_error": null,
+      "duration_s": 30.526,
+      "low_mm": 232.0547117562906,
+      "inspection": {
+        "frames": 15265,
+        "storage_mm": [
+          580.5864808388094,
+          569.001603781584,
+          232.0547117562906
+        ],
+        "peak_mm": [
+          1110.2084729413418,
+          748.6735183512116,
+          905.0903010769457
+        ],
+        "fixed_sphere_radius_mm": 2386.4263306519742,
+        "storage_ok": true,
+        "box_ok": true,
+        "sphere_ok": false,
+        "motor_gap_mm": 28.296489815180983,
+        "closest": [
+          "flange_wrist_3",
+          "plug_grip",
+          "verify"
+        ],
+        "motors_ok": true,
+        "interference": null
+      },
+      "travel_m": [
+        2.0199877356459277,
+        1.2536657367778758e-07,
+        -7.085634782660888e-07
+      ],
+      "peak_tilt_deg": 0.001548096927168302,
+      "peak_arm_nm": [
+        1.4286844264980738,
+        15.670917222974255,
+        6.8447365749702165,
+        0.958058581525147,
+        0.5941918098361311,
+        0.8905348988817845
+      ],
+      "peak_wheel_rpm": 96.09516549219488,
+      "peak_wheel_nm": 0.16981225746452497,
+      "final_speed_m_s": 4.115540969065387e-05,
+      "separation_m": 0.10154939780080438
+    },
+    {
+      "source": 4,
+      "seed": 104,
+      "success": true,
+      "controller_error": null,
+      "scoring_error": null,
+      "duration_s": 27.526,
+      "low_mm": 232.05436380786614,
+      "inspection": {
+        "frames": 13765,
+        "storage_mm": [
+          580.5866338635881,
+          569.0016042000466,
+          232.05436380786614
+        ],
+        "peak_mm": [
+          777.3329179665823,
+          748.565194275553,
+          905.0284947064282
+        ],
+        "fixed_sphere_radius_mm": 2386.494533441732,
+        "storage_ok": true,
+        "box_ok": true,
+        "sphere_ok": false,
+        "motor_gap_mm": 28.343251365621295,
+        "closest": [
+          "flange_wrist_3",
+          "plug_grip",
+          "verify"
+        ],
+        "motors_ok": true,
+        "interference": null
+      },
+      "travel_m": [
+        2.019988030743408,
+        9.9706725920079e-07,
+        -7.086046398541157e-07
+      ],
+      "peak_tilt_deg": 0.0015445343399988253,
+      "peak_arm_nm": [
+        1.2756524208045688,
+        11.34300888776734,
+        7.17129310083144,
+        0.8479416189329083,
+        0.722794586519872,
+        0.8431039766704803
+      ],
+      "peak_wheel_rpm": 96.09628925115858,
+      "peak_wheel_nm": 0.16994998252908053,
+      "final_speed_m_s": 4.2835883240898225e-05,
+      "separation_m": 0.10139964024438787
+    },
+    {
+      "source": 5,
+      "seed": 105,
+      "success": true,
+      "controller_error": null,
+      "scoring_error": null,
+      "duration_s": 30.526,
+      "low_mm": 232.05390890697396,
+      "inspection": {
+        "frames": 15265,
+        "storage_mm": [
+          580.5863795638917,
+          569.0015884700806,
+          232.05390890697396
+        ],
+        "peak_mm": [
+          879.1507087073454,
+          748.558114861839,
+          905.0972719726705
+        ],
+        "fixed_sphere_radius_mm": 2386.633133580443,
+        "storage_ok": true,
+        "box_ok": true,
+        "sphere_ok": false,
+        "motor_gap_mm": 28.312283991941708,
+        "closest": [
+          "flange_wrist_3",
+          "plug_grip",
+          "verify"
+        ],
+        "motors_ok": true,
+        "interference": null
+      },
+      "travel_m": [
+        2.0199882624860352,
+        4.579167914853244e-07,
+        -7.085359734204655e-07
+      ],
+      "peak_tilt_deg": 0.0015294853871519077,
+      "peak_arm_nm": [
+        1.338444192210166,
+        11.396869971499344,
+        6.819727395014569,
+        0.8921213112469318,
+        0.6618918032425376,
+        2.094426256061383
+      ],
+      "peak_wheel_rpm": 96.09645535727287,
+      "peak_wheel_nm": 0.16966567870118818,
+      "final_speed_m_s": 4.269214079564121e-05,
+      "separation_m": 0.101557633311881
+    }
+  ],
+  "base_seeds": [
+    42,
+    100
+  ],
+  "limits_mm": {
+    "storage": [
+      600,
+      600,
+      250
+    ],
+    "box": [
+      1200,
+      1200,
+      1100
+    ],
+    "fixed_sphere_radius": 750,
+    "center_height": 480,
+    "motor_gap": 1
+  },
+  "summary_only": true
+}

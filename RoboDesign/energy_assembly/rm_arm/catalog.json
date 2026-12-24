@@ -1,0 +1,50 @@
+{
+  "checked_on": "2026-12-21",
+  "sources": {
+    "dm_specs": "https://www.worldrobotconference.com/profile/robot/download/2025/06/30/达妙科技DAMIAO%20-%202025年产品选型手册_20250630192546A441.pdf#page=3",
+    "dm_team": "https://bbs.robomaster.com/article/1972997?source=1",
+    "bmi_team_example": "https://bbs.robomaster.com/article/803395",
+    "arm_example": "https://bbs.robomaster.com/article/22148?source=8",
+    "rm_motors": "https://bbs.robomaster.com/article/1971904?source=1",
+    "dji_history": "https://www.robomaster.com/zh-CN/resource/pages/announcement/988",
+    "dji_pairing": "https://bbs-web-static.robomaster.com/7470cdebaedf4c0dac3969e6156f2cc01758958444170/RoboMaster%202020%20Standard%20A%20Unassembled%20Kit%20Hardware%20Block%20Diagram.pdf#page=1",
+    "rm_team": "https://www.robomaster.com/zh-CN/resource/pages/announcement/1930",
+    "livox": "https://www.livoxtech.com/cn/mid-360s/specs",
+    "bmi": "https://www.digikey.com/en/products/detail/bosch-sensortec/SHUTTLE-BOARD-3-0-BMI088/14617528",
+    "tof": "https://www.pololu.com/product/3415",
+    "force": "https://www.dfrobot.com/product-1841.html"
+  },
+  "motor_policy": {
+    "no_load_rpm_basis":"仿真暂定输出轴空载转速，待逐型号核实，不是机械安全上限。",
+    "spec_source":"dm_specs", "price_source":"dm_team", "currency":"CNY",
+    "basis":"RMUC/RMUL 2027 合资格队伍首档单价，按队伍、赛项、赛季，假设额度未使用。非通用零售价。规格按2025手册24V版本，采购前核对驱动版本。",
+    "supply_v":24, "interface":"CAN", "integrated_driver":true, "encoders":2,
+    "size_mm":"diameter x height", "mass_g":"approximate"
+  },
+  "motors": {
+    "4310":{"model":"DM-J4310-2EC V1.1","cny":539,"quota":20,"rated_nm":3,"peak_nm":7,"rated_rpm":120,"no_load_rpm":200,"ratio":10,"mass_g":300,"size_mm":[57,46]},
+    "4340":{"model":"DM-J4340-2EC","cny":709,"quota":20,"rated_nm":9,"peak_nm":27,"rated_rpm":36,"no_load_rpm":50,"ratio":40,"mass_g":362,"size_mm":[57,53.3]},
+    "4340P":{"model":"DM-J4340P-2EC","cny":799,"quota":20,"rated_nm":9,"peak_nm":27,"rated_rpm":36,"no_load_rpm":50,"ratio":40,"mass_g":375,"size_mm":[57,56.5]},
+    "6248P":{"model":"DM-J6248P-2EC","cny":999,"rated_nm":30,"peak_nm":97,"rated_rpm":40,"no_load_rpm":60,"ratio":48,"mass_g":628,"size_mm":[76,62.5]},
+    "8006":{"model":"DM-J8006-2EC V1.1","cny":800,"rated_nm":8,"peak_nm":20,"rated_rpm":120,"no_load_rpm":200,"ratio":6,"mass_g":559,"size_mm":[96,40]},
+    "8009":{"model":"DM-J8009-2EC","cny":960,"quota":16,"after_quota_cny":999,"rated_nm":20,"peak_nm":40,"rated_rpm":100,"no_load_rpm":170,"ratio":9,"mass_g":896,"size_mm":[98,61.7]},
+    "8009P":{"model":"DM-J8009P-2EC","cny":999,"quota":16,"after_quota_cny":1080,"rated_nm":20,"peak_nm":40,"rated_rpm":100,"no_load_rpm":170,"ratio":9,"mass_g":921,"size_mm":[98,61.7]},
+    "10010L":{"model":"DM-J10010L-2EC","cny":998,"rated_nm":40,"peak_nm":120,"rated_rpm":70,"no_load_rpm":115,"ratio":10,"mass_g":1375,"size_mm":[120,53]},
+    "10010":{"model":"DM-J10010-2EC","cny":1500,"rated_nm":40,"peak_nm":150,"rated_rpm":50,"no_load_rpm":90,"ratio":10,"mass_g":1485,"size_mm":[112,62],"max_diameter_mm":120}
+  },
+  "reference_only": {
+    "basis":"ICRA 2019 市场价，未核实当季价格与完整动力参数，不进入自动选型",
+    "sources":["dji_history","dji_pairing"],
+    "motors":[
+      {"model":"DJI M2006 P36","cny":259,"esc":"C610","esc_cny":159},
+      {"model":"DJI M3508 P19","cny":499,"esc":"C620","esc_cny":399},
+      {"model":"DJI GM6020","cny":899,"esc":"integrated"}
+    ]
+  },
+  "sensors": {
+    "mid360s":{"model":"Livox MID-360S","sources":["rm_team","livox"],"cny":3599,"team_cny":2200,"basis":"RM2027 赞助资格及进度限制，最多3台","interface":"100BASE-TX","supply_v":[9,27],"mass_g":265,"size_mm":[65,65,60],"hz":10,"blind_m":0.1,"range_m_at_10pct":40,"imu":"ICM40609"},
+    "bmi088":{"model":"Bosch BMI088 Shuttle Board 3.0","sources":["bmi"],"usd":16.20,"basis":"DigiKey 单件评估板，非裸片","interface":["SPI","I2C"],"accel_ranges_g":[3,6,12,24],"gyro_ranges_dps":[125,250,500,1000,2000]},
+    "vl53l1x":{"model":"Pololu 3415 VL53L1X","sources":["tof"],"usd":22.95,"basis":"末端测距候选，单件模块","interface":"I2C","supply_v":[2.6,5.5],"min_range_m":0.04,"max_range_m":4,"short_hz":50,"long_hz":30,"fov_deg":27,"mass_g":0.5},
+    "sen0297":{"model":"DFRobot RP-C7.6-ST SEN0297","sources":["force"],"usd":3,"basis":"夹指候选，单片","interface":"resistive","range_gf":[30,1500],"max_hz":10,"diameter_mm":7.6,"thickness_mm":0.3}
+  }
+}

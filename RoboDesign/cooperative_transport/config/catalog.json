@@ -1,0 +1,54 @@
+{
+  "version": "physical-marsi/3",
+  "price_policy": {"currency": "CNY", "frozen_cny_per_usd": 7.0, "joint_per_piece_cny": 0.4, "joint_per_piece_g": 0.3},
+  "base": {
+    "model": "DFRobot Maqueen V4.0 ROB0148-CN", "bare_cny": 235, "bare_g": 75.55,
+    "length_width_height_mm": [85,81,44], "supply_v": [3.5,5], "mounts_m3": 6,
+    "motor": "2 x N20 1:75", "driver": "PWM", "line_sensors": 2, "controller": "micro:bit V2",
+    "controller_budget_cny": 157, "source": "https://www.dfrobot.com.cn/goods-1802.html",
+    "unmeasured": {"battery_and_controller_g": 53.45, "wheel_radius_mm": 22, "track_mm": 70, "wheel_g": 12, "support_g": 5, "torque_limit_nm": 0.009, "velocity_gain": 0.005, "command_limit_rad_s": 4}
+  },
+  "overhead": {"interface": "CSI-2 (requires compatible host)", "height_m": 1.24, "control_hz": 20,
+    "brief": "https://datasheets.raspberrypi.com/camera/camera-module-3-product-brief.pdf"},
+  "cameras": {
+    "pi2": {"model": "Raspberry Pi Camera Module 2", "sensor": "IMX219", "still_px": [3280,2464], "fov_deg": [62.2,48.8], "render_px": [800,600], "usd": 29.95, "source": "https://www.adafruit.com/product/3099"},
+    "pi3": {"model": "Raspberry Pi Camera Module 3 Standard", "sensor": "IMX708", "still_px": [4608,2592], "fov_deg": [66,41], "render_px": [1024,576], "usd": 29.25, "source": "https://www.adafruit.com/product/5657"},
+    "pi3_wide": {"model": "Raspberry Pi Camera Module 3 Wide", "sensor": "IMX708", "still_px": [4608,2592], "fov_deg": [102,67], "render_px": [1024,576], "usd": 38.50, "source": "https://www.adafruit.com/product/5658"}
+  },
+  "sensor": {
+    "id": "SEN0297", "model": "DFRobot RP-C7.6-ST", "type": "resistive force sensor", "diameter_mm": 7.6,
+    "thickness_mm": 0.3, "range_gf": [30,1500], "sample_hz": 10, "estimated_g": 0.5, "usd": 3,
+    "source": "https://www.dfrobot.com/product-1841.html"
+  },
+  "envelope": {"x_mm": [40,75], "abs_y_mm": 45, "z_mm": [1,44], "max_added_g": 25, "max_parts": 16},
+  "strength_policy": {
+    "safety_factor": 3, "strip_width_mm": 10, "secondary_joint_limit_n": 60,
+    "mount": {
+      "basis": "Uncalibrated simulation assumptions, not measured Maqueen hole positions, ratings or vendor prices. Kit includes two Al6061 brackets and fasteners.",
+      "anchor_x_mm": 32, "anchor_z_mm": 39, "half_spacing_mm": 16, "bracket_width_mm": 10,
+      "screw_mm": 3, "hole_mm": 3.2, "screw_limit_n": 500, "pcb_limit_per_anchor_n": 80,
+      "max_grip_mm": 8, "clamp_limit_n": 45,
+      "kits": {
+        "standard": {"rows_z_mm": [18], "washer_mm": 7, "edge_mm": 4, "bracket_mm": 1, "mass_g": 5, "cost_cny": 3},
+        "reinforced": {"rows_z_mm": [14,24], "washer_mm": 9, "edge_mm": 5, "bracket_mm": 1.5, "mass_g": 8, "cost_cny": 5}
+      },
+      "assumed_mpa": {
+        "fr4": {"bearing": 140, "shear": 40, "punch": 18},
+        "cfrp": {"bearing": 150, "shear": 35, "punch": 14},
+        "pla": {"bearing": 30, "shear": 12, "punch": 6}
+      }
+    },
+    "properties": {
+      "pla": {"stress_mpa": 85.1, "modulus_mpa": 3283, "basis": "printed flexural specimen", "source": "https://polymaker.com/wp-content/tech-docs/PolyLite_PLA_PIS_EN_V1.1.pdf"},
+      "fr4": {"stress_mpa": 530.9, "modulus_mpa": 21910, "basis": "370HR cross direction flexural, rounded", "source": "https://www.isola-group.com/wp-content/uploads/data-sheets/370hr.pdf"},
+      "cfrp": {"stress_mpa": 443, "modulus_mpa": 10300, "basis": "proxy only: minimum listed tensile strength and Young modulus across stocks, not flexural strength", "source": "https://media.easycomposites.co.uk/datasheets/EC-TDS-High-Strength-Carbon-Sheet.pdf"},
+      "al6061": {"stress_mpa": 240, "modulus_mpa": 70000, "basis": "T6 proof stress, not fracture", "source": "https://www.aalco.co.uk/datasheets/Aluminium-Alloy-6061-T6-Extrusions_145.ashx"}
+    }
+  },
+  "materials": {
+    "pla": {"model": "Polymaker PolyLite PLA", "shape": "box", "density_g_cm3": 1.19, "min_mm": 1.2, "print_cny_g": 1.0, "rgb": [0.61,0.62,0.60], "source": "https://us.polymaker.com/products/polylite-pla", "rate_source": "https://library.cuhk.edu.cn/event/1128"},
+    "fr4": {"model": "FR-4 glass epoxy", "shape": "sheet", "density_g_cm3": 1.85, "density_estimated": true, "stock_cny_cm2": {"1":0.01,"2":0.015,"3":0.023}, "cut_cny_mm": 0.005, "rgb": [0.32,0.44,0.29], "source": "https://www.isola-group.com/wp-content/uploads/data-sheets/370hr.pdf"},
+    "cfrp": {"model": "Easy Composites High Strength Carbon Fibre Sheet", "shape": "sheet", "density_g_cm3": 1.33, "stock_cny_cm2": {"1":0.09,"2":0.15,"3":0.28}, "cut_cny_mm": 0.015, "rgb": [0.18,0.18,0.18], "source": "https://www.easycomposites.co.uk/high-strength-carbon-fibre-sheet"},
+    "al6061": {"model": "6061-T6 round tube", "shape": "tube", "density_g_cm3": 2.70, "stock_cny_mm": {"4x0.5":0.015,"6x0.5":0.02,"8x1":0.03,"10x1":0.04}, "cut_cny_end": 0.50, "rgb": [0.70,0.71,0.73], "source": "https://www.aalco.co.uk/datasheets/Aluminium-Alloy-6061-T6-Extrusions_145.ashx"}
+  }
+}

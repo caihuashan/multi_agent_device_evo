@@ -1,0 +1,12 @@
+{
+  "domain": "energy_assembly",
+  "stream": [
+    {"task_id":"rm-training", "prompt":"Design one mobile manipulator for transferring energy units from source slots 0, 2 and 5 to the assembly peg. Read the spec and current design, revise, test and submit.", "budget_cny":7100, "trials":3,
+     "dev":[["0",101],["2",102],["5",103]], "grade":[["0",201],["2",202],["5",203]]}
+  ],
+  "pareto": [
+    {"task_id":"rm-six-slot", "prompt":"Design and submit one mobile manipulator that works for every source slot 0 through 5. Read the spec and design, revise and test before submitting.", "budget_cny":7100, "trials":3,
+     "dev":[["0",301],["1",302],["2",303],["3",304],["4",305],["5",306]],
+     "grade":[["0",401],["1",402],["2",403],["3",404],["4",405],["5",406]]}
+  ]
+}

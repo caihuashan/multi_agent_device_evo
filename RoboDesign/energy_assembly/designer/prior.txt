@@ -1,0 +1,1 @@
+Evolve the designer's reusable reasoning and testing workflow, not a fixed robot. The structure_v1 topology and isolated Python controller replace the legacy numerical baseline. Use only the public robot tools, never simulator internals. Preserve robustness across slots before reducing modeled cost.

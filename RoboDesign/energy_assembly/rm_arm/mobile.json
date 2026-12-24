@@ -1,0 +1,13 @@
+{
+  "station_spacing_m": 3.0,
+  "deck_size_m": [0.54, 0.32, 0.064],
+  "deck_offset_m": [0.15, 0.135, 0],
+  "deck_mass_kg": 14,
+  "wheelbase_m": 0.44,
+  "track_m": 0.52,
+  "wheel_radius_m": 0.065,
+  "wheel_width_m": 0.045,
+  "wheel_motor": "4310",
+  "turret_height_m": 0.09,
+  "low_joints_deg": [45, 0, -180, 90, 0, 0]
+}

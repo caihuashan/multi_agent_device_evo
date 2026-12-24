@@ -1,4 +1,4 @@
-"""PhysicalMARSI tasks adapt the native DSH executor, not its editable resources."""
+"""RoboDesign runtime and cooperative transport case validation."""
 
 import json
 import math
@@ -10,7 +10,7 @@ import sys
 from .dsh_backend import DshRuntime, _validate_capabilities
 
 
-ROOT = Path(__file__).resolve().parents[2] / 'PhysicalMARSI'
+ROOT = Path(__file__).resolve().parents[2] / 'RoboDesign' / 'cooperative_transport'
 PROFILES = {'flat', 'packed', 'puffy', 'loose', 'offcenter', 'carton'}
 
 
@@ -28,9 +28,9 @@ def validate_tasks(tasks):
                 raise ValueError('Expected 1..100 parcel cases')
             for case in cases:
                 if not isinstance(case, list) or len(case) not in (2, 3):
-                    raise ValueError('Expected [profile, seed, optional mass_g]')
+                    raise ValueError('Expected [profile, seed, optional mass_g or difficulty]')
                 profile, seed = case[:2]
-                if len(case) == 3 and (type(case[2]) not in (int, float) or not 0 < case[2] <= 1000):
+                if len(case) == 3 and case[2] not in ('L1', 'L2', 'L3') and (type(case[2]) not in (int, float) or not 0 < case[2] <= 1000):
                     raise ValueError('Expected parcel mass in (0, 1000] grams')
                 if profile not in PROFILES or type(seed) is not int or seed < 0 or (profile, seed) in used:
                     raise ValueError('Expected disjoint valid physical parcel cases')
@@ -40,16 +40,17 @@ def validate_tasks(tasks):
 
 
 class DesignerRuntime(DshRuntime):
+    root = ROOT
     resource_profile = {'tools': ['marsi_read', 'marsi_edit', 'marsi_test', 'marsi_submit', 'skill'],
                         'diagnostics': False, 'subagents': True}
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         if self.grader or self.retrieval_mode not in (None, 'offline'):
-            raise ValueError('physical_marsi requires its own grader and offline executor retrieval')
+            raise ValueError('RoboDesign requires its own grader and offline executor retrieval')
         self.retrieval_mode = 'offline'
         self.no_search = True
-        self.env.update(MARSI_PYTHON=sys.executable, MARSI_BRIDGE=str(ROOT/'designer.py'))
+        self.env.update(MARSI_PYTHON=sys.executable, MARSI_BRIDGE=str(self.root/'designer.py'))
 
     def validate_resources(self, parts):
         super().validate_resources(parts)
@@ -58,7 +59,7 @@ class DesignerRuntime(DshRuntime):
             raise ValueError('Robot tasks do not permit generated diagnostic scripts')
 
     def bridge(self, work, action, payload):
-        result = subprocess.run([sys.executable, '-B', ROOT/'designer.py', action], cwd=work,
+        result = subprocess.run([sys.executable, '-B', self.root/'designer.py', action], cwd=work,
                                 input=json.dumps(payload), capture_output=True, text=True, timeout=self.timeout)
         if result.returncode:
             raise RuntimeError(f'Physical {action} failed: {result.stderr[-1000:]}')

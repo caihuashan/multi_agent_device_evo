@@ -1,6 +1,6 @@
 # DualEvo (`dual_evo`)
 
-For the native DSH robot designer experiment, see [PhysicalMARSI](../PhysicalMARSI/README.md). DualEvo evolves the eight harness resources; the executor produces and tests robot designs.
+For the native DSH robot designer experiment, see [RoboDesign](../RoboDesign/README.md). DualEvo evolves the eight harness resources; the executor produces and tests robot designs.
 
 **DualEvo** is a full-stream longitudinal Agent Harness optimization (`C0/C1`) and multi-round `C2/C3` knowledge & skill distillation engine built on top of **Lily** (`R = (P, M, S, U, F, W)`), designed specifically to exploit large `Train` splits across three diverse agentic benchmarks:
 

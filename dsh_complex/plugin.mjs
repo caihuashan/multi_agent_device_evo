@@ -82,8 +82,8 @@ export async function apply(ctx, config) {
   };
 
   recordSessions(ctx, home, runId);
-  const designerTools = domain === 'physical_marsi'
-    ? registerDesigner(ctx, workspaceDir, r, valueTool) : null;
+  const designerTools = ['cooperative_transport', 'energy_assembly', 'physical_marsi', 'physical_marsi_rm'].includes(domain)
+    ? registerDesigner(ctx, workspaceDir, r, valueTool, domain) : null;
   if (r.tool.bashDescriptionOptional) {
     const configured = new WeakSet();
     ctx.on("agent/session-start", ({ agent }) => {

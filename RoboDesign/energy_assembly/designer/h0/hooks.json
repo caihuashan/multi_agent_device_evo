@@ -1,0 +1,1 @@
+{"preToolGuards":{},"postToolTriggers":[],"stopGates":{"requireToolsSucceeded":["robot_submit"],"rejectMessage":"Submit a robot with robot_submit first.","maxGateRetries":2}}

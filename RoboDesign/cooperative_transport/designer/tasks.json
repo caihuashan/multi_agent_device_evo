@@ -1,0 +1,28 @@
+{
+  "domain": "cooperative_transport",
+  "stream": [
+    {"task_id":"train-standard", "prompt":"Design for aligned flat and loose mailers with random masses.", "budget_cny":1200, "trials":2, "dev":[["flat",101,"L1"],["loose",102,"L1"]], "grade":[["flat",201,"L1"],["loose",202,"L1"]]},
+    {"task_id":"train-offset", "prompt":"Design for displaced, rotated offcenter mailers and cartons with random masses.", "budget_cny":1200, "trials":2, "dev":[["offcenter",103,"L2"],["carton",104,"L2"]], "grade":[["offcenter",203,"L2"],["carton",204,"L2"]]},
+    {"task_id":"train-coordination", "prompt":"Design for random masses with perturbed cargo and car poses.", "budget_cny":1200, "trials":2, "dev":[["loose",105,"L3"],["offcenter",106,"L3"]], "grade":[["loose",205,"L3"],["offcenter",206,"L3"]]}
+  ],
+  "pareto": [{
+    "task_id":"gate-three-level-transport",
+    "prompt":"Design one fixed robot pair from the blank template for flat, loose and offcenter mailers and cartons. All four are evaluated at levels L1 to L3 with random 60–150 g masses. Read the spec, design and test, then submit one system. No runtime labels.",
+    "budget_cny":1200, "trials":3,
+    "dev":[["flat",301,"L1"],["loose",302,"L2"],["offcenter",303,"L3"],["carton",304,"L3"]],
+    "grade":[
+      ["flat",1101,"L1"],["flat",1102,"L1"],["flat",1103,"L1"],
+      ["loose",1104,"L1"],["loose",1105,"L1"],["loose",1106,"L1"],
+      ["offcenter",1107,"L1"],["offcenter",1108,"L1"],["offcenter",1109,"L1"],
+      ["carton",1110,"L1"],["carton",1111,"L1"],["carton",1112,"L1"],
+      ["flat",1201,"L2"],["flat",1202,"L2"],["flat",1203,"L2"],
+      ["loose",1204,"L2"],["loose",1205,"L2"],["loose",1206,"L2"],
+      ["offcenter",1207,"L2"],["offcenter",1208,"L2"],["offcenter",1209,"L2"],
+      ["carton",1210,"L2"],["carton",1211,"L2"],["carton",1212,"L2"],
+      ["flat",1301,"L3"],["flat",1302,"L3"],["flat",1303,"L3"],
+      ["loose",1304,"L3"],["loose",1305,"L3"],["loose",1306,"L3"],
+      ["offcenter",1307,"L3"],["offcenter",1308,"L3"],["offcenter",1309,"L3"],
+      ["carton",1310,"L3"],["carton",1311,"L3"],["carton",1312,"L3"]
+    ]
+  }]
+}

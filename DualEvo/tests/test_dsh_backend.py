@@ -50,12 +50,11 @@ class Handler(BaseHTTPRequestHandler):
             if 'marsi_read' in tools:
                 self.server.designer_tools.append(tools)
                 actions = [('marsi_read', {'key': 'design'})]
+                from dual_evo.physical import ROOT
+                hardware = json.loads((ROOT/'examples/example.json').read_text())
                 if 'Audit the bill' in str(messages[0]):
-                    design = json.loads(observed[0]['content'])['design'] if observed else None
-                    if design:
-                        design['hardware']['cars'][0]['sensor_on'] = None
-                        actions.append(('marsi_edit', {'changes': json.dumps({'hardware': design['hardware'],
-                            'car_a.py': design['car_a.py'].replace('return speed, speed', 'return (speed, speed)')})}))
+                    hardware['cars'][0]['sensor_on'] = None
+                actions.append(('marsi_edit', {'changes': json.dumps({'hardware': hardware})}))
                 if 'trial required' in str(messages):
                     actions.append(('marsi_test', {'profile': 'flat'}))
                 actions.append(('marsi_submit', {'note': 'Ready'}))
@@ -208,9 +207,10 @@ step = Controller().step
         rgb[:, :, 0] = 255
         with PythonDevices(camera, 'box', design) as devices:
             self.assertEqual(devices.observe(rgb, 500)[1], (76, 255, 0, .5))
-            self.assertEqual(devices.drive(0, None, None, 0), (1, 0))
+            self.assertEqual(devices.drive(0, None, None, 0), (1, -1))
             self.assertEqual(devices.drive(0, None, 8, 50), (2, 4))
             self.assertEqual(devices.drive(1, None, 1, 50), (1, 1))
+            self.assertEqual(devices.drive(1, None, -8, 100), (2, -4))
         for body in ('return 1, 2, 3', 'return float("nan"), 1', 'while True: pass',
                      'open("/dev/null"); return 0, 0'):
             with self.subTest(body=body), ExitStack() as stack:
@@ -223,10 +223,11 @@ step = Controller().step
         tasks = json.loads((ROOT/'designer/tasks.json').read_text())
         validate_tasks(tasks)
         cases = tasks['pareto'][0]['grade']
-        self.assertEqual(len(cases), 12)
-        self.assertEqual({(profile, mass) for profile, _, mass in cases},
-                         {(profile, mass) for profile in ('flat', 'loose', 'packed', 'offcenter', 'puffy', 'carton')
-                          for mass in (60, 150)})
+        self.assertEqual(len(cases), 36)
+        self.assertEqual(len({case[1] for case in cases}), 36)
+        for profile in ('flat', 'loose', 'offcenter', 'carton'):
+            for level in ('L1', 'L2', 'L3'):
+                self.assertEqual(sum(case[0] == profile and case[2] == level for case in cases), 3)
         with patch.dict(tasks['pareto'][0], grade=[['carton', 500, -1]]):
             with self.assertRaisesRegex(ValueError, 'mass'):
                 validate_tasks(tasks)
@@ -240,7 +241,7 @@ step = Controller().step
         from types import SimpleNamespace
         with tempfile.TemporaryDirectory() as tmp:
             def call(action, payload):
-                return DesignerRuntime.bridge(SimpleNamespace(timeout=30), Path(tmp), action, payload)
+                return DesignerRuntime.bridge(SimpleNamespace(timeout=30, root=DesignerRuntime.root), Path(tmp), action, payload)
 
             call('init', dict(trials=0, budget_cny=1200, dev=[['flat', 1]]))
             initial = call('read', 'design')
@@ -248,12 +249,17 @@ step = Controller().step
                 with self.assertRaises(RuntimeError):
                     call('edit', json.dumps(edit))
             self.assertEqual(initial, call('read', 'design'))
-            hardware = initial['design']['hardware']
+            self.assertIsNone(initial['design']['hardware'])
+            self.assertIsNone(initial['bill'])
+            self.assertEqual(initial['design']['detector'], {})
+            with self.assertRaisesRegex(RuntimeError, 'hardware'):
+                call('submit', 'blank')
+            hardware = json.loads((DesignerRuntime.root/'examples/example.json').read_text())
             for car in hardware['cars']:
                 car.update(parts=[dict(material='fr4', size_mm=[2, 64, 24], center_mm=[41, 0, 13])], sensor_on=None)
             quote = call('edit', json.dumps({'hardware': hardware}))
             self.assertIs(quote['within_budget'], True)
-            self.assertEqual(quote['bill']['total_cny'], 1148.77)
+            self.assertEqual(quote['bill']['total_cny'], 1153.97)
             with self.assertRaisesRegex(RuntimeError, 'budget exhausted'):
                 call('test', 'flat')
             call('submit', 'initial')
@@ -270,13 +276,13 @@ step = Controller().step
             work = Path(tmp)
             endpoint = f'http://127.0.0.1:{server.server_port}/v1'
             model = 'native-executor-fixture'
-            config = json.loads((ROOT.parent/'dsh_complex/examples/patches/vllm_qwen35_4b_nothink.json').read_text())
+            config = json.loads((ROOT.parents[1]/'dsh_complex/examples/patches/vllm_qwen35_4b_nothink.json').read_text())
             config[0]['config']['model'] = model
             provider = config[1]['config']['providers']['vllm-local']
             provider.update(baseURL=endpoint, apiKeyEnv='DSH_TEST_TOKEN')
             provider['models'][0].update(id=model, name=model)
             (work/'model.json').write_text(json.dumps(config))
-            tasks = {'domain': 'physical_marsi'}
+            tasks = {'domain': 'cooperative_transport'}
             for index, phase in enumerate(('stream', 'pareto')):
                 tasks[phase] = [dict(task_id=phase, prompt='trial required' if index == 0 else 'Submit a robot',
                                      trials=1, budget_cny=1200, dev=[['flat', 10+index]], grade=[['flat', 1000+index]])]
@@ -294,7 +300,7 @@ step = Controller().step
             self.assertNotEqual(report['seed'], report['final_revision'], report['rounds'][0]['candidates'])
             self.assertEqual(len(list((output/'robots').glob('*/submission.json'))), 3)
             self.assertEqual(len(list((output/'robots').glob('*/test_0/report.json'))), 1)
-            self.assertEqual(report['rounds'][0]['candidates'][0]['gate_runtime_telemetry']['mean_cost_cny'], 1151.65)
+            self.assertEqual(report['rounds'][0]['candidates'][0]['gate_runtime_telemetry']['mean_cost_cny'], 1156.85)
 
     def test_rejects_incomplete_seed(self):
         with tempfile.TemporaryDirectory() as tmp:
