@@ -1,0 +1,68 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MiniQ · L2 机械装配</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#213346;background:#f5f7fa;font:14px system-ui,sans-serif}header,nav,footer,.row{display:flex;align-items:center;gap:8px}header{height:68px;background:#14293a;color:white;padding:0 24px}header b{font: bold 23px monospace;letter-spacing:-1px}header span{margin-left:auto;color:#ffcf83}main{display:grid;grid-template-columns:1fr 315px;height:calc(100dvh - 68px)}section{position:relative;min-width:0;overflow:hidden;background:radial-gradient(ellipse at center,#fff,#e4ebf0)}canvas{display:block}nav,footer,#stats{position:absolute;left:18px;right:18px;flex-wrap:wrap}nav{top:18px}footer{bottom:18px}button,footer label{border:1px solid #d5dee7;background:white;padding:8px 13px;color:inherit;border-radius:7px;cursor:pointer}button:hover,.active{background:#106d70;color:white}footer label{display:flex;align-items:center;gap:9px}input{accent-color:#106d70}aside{padding:18px;overflow:auto;background:white;border-left:1px solid #dde3e9}h3{font-size:15px;margin:10px 0}small{color:#607489}#check{background:#fff4df;border-radius:8px;color:#8d4a0b;padding:12px;line-height:1.8}.row{padding:4px;cursor:pointer;border-radius:4px}.row span{margin-left:auto;font:12px monospace}.row:hover,.chosen{background:#d9f0ee}#detail{line-height:1.65;border-bottom:1px solid #dde3e9;padding-bottom:12px;margin-bottom:12px;overflow-wrap:anywhere}#stats{top:67px;color:#526c7c;font-size:13px}code{font-size:12px} @media(max-width:750px){main{display:block}section{height:65dvh}header{padding:0 10px;font-size:12px}nav,footer{left:6px;gap:2px}button,footer label{padding:6px}#stats{top:90px}input[type=range]{width:85px}}
+</style>
+<header><b>MiniQ</b>　/　L2 机械装配　·　ROB0049<span>V0.3　/　CadQuery 试装模型</span></header>
+<main><section id="stage"><nav id="views"></nav><div id="stats"></div><footer><label>爆炸视图<input id="explode" type="range" min="0" max="100" value="0"></label><button id="spin">车轮演示</button><button id="reset">复位</button></footer></section>
+<aside><div id="check"></div><div id="detail"></div><h3>零件树　<small id="count"></small></h3><div id="list"></div><p><small>拖动旋转 · 滚轮缩放 · 右键平移<br>点击零件查看来源，勾选控制显示。</small></p></aside></main>
+<script src="../vendor/three.min.js"></script><script src="../vendor/OrbitControls.js"></script>
+<script>
+const [parts,meshes,report]=DATA_HERE;
+const get=id=>document.getElementById(id),stage=get('stage'),scene=new THREE.Scene(),camera=new THREE.OrthographicCamera(-90,90,90,-90,.1,1200);
+const renderer=new THREE.WebGLRenderer({antialias:true,alpha:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));stage.prepend(renderer.domElement);
+camera.up.set(0,0,1);camera.position.set(150,-230,230);
+const controls=new THREE.OrbitControls(camera,renderer.domElement);controls.enableDamping=true;
+scene.add(new THREE.HemisphereLight(0xffffff,0xbbcddd,.85));
+for(const pos of [[120,-60,200],[-90,40,-100]]){const sun=new THREE.DirectionalLight(0xfff8e9,.72);sun.position.set(...pos);scene.add(sun)}
+const groups={},rows={},views={'轴测':[80,-230,290],'俯视':[0,0,320],'仰视':[0,0,-320],'正视':[0,320,0],'侧视':[320,0,0]};
+function resize(){const width=stage.clientWidth,height=stage.clientHeight,unit=(195+get('explode').value*.67)/Math.min(width,height);Object.assign(camera,{left:-width*unit/2,right:width*unit/2,top:height*unit/2,bottom:-height*unit/2});camera.updateProjectionMatrix();renderer.setSize(width,height)}
+new ResizeObserver(resize).observe(stage);
+for(const [name,pos] of Object.entries(views)){
+ const button=document.createElement('button');button.textContent=name;button.onclick=()=>{controls.target.set(0,0,report.romeo?12:0);camera.position.set(...pos).add(controls.target);camera.zoom=1;resize();controls.update()};get('views').append(button)
+}
+function select(id){const part=parts[id];for(const key in groups){rows[key].classList.toggle('chosen',key===id);groups[key].children.forEach(mesh=>mesh.material.emissive.setHex(key===id?0x063a37:0))}
+ get('detail').innerHTML=`<h3>${part.title}　<code>${id}</code></h3>${part.joint}<br>锚点 [${part.anchor_mm.map(value=>+value.toFixed(3)).join(', ')}] mm<br>`+Object.entries(part.parameters).map(([key,[value,status]])=>`<code>${key}</code>　<b>${value}</b> <small>${status}</small>`).join('<br>')}
+for(const id of Object.keys(parts).sort((left,right)=>Number(left.startsWith('S_'))-Number(right.startsWith('S_')))){
+ const group=groups[id]=new THREE.Group();group.name=id;scene.add(group);group.position.set(...parts[id].anchor_mm);
+ const row=rows[id]=document.createElement('div');row.className='row';row.innerHTML=`<input type=checkbox checked>${parts[id].title}<span>${id}</span>`;row.onclick=()=>select(id);row.firstChild.onchange=event=>group.visible=event.target.checked;get('list').append(row)
+}
+for(const [id,color,vertices,faces] of meshes){const geometry=new THREE.BufferGeometry();geometry.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));geometry.setIndex(faces);geometry.translate(...parts[id].anchor_mm.map(value=>-value));const metallic=['b6c3cf','748395','dba44d'].includes(color);const mesh=new THREE.Mesh(geometry,new THREE.MeshPhongMaterial({color:'#'+color,flatShading:true,shininess:metallic?45:16,specular:metallic?0xaaaaaa:0x151515}));groups[id].add(mesh)}
+const ray=new THREE.Raycaster();let start,spinning=false;
+renderer.domElement.onpointerdown=event=>start=[event.clientX,event.clientY];renderer.domElement.onpointerup=event=>{if(!start||Math.hypot(event.clientX-start[0],event.clientY-start[1])>4)return;const rect=renderer.domElement.getBoundingClientRect();ray.setFromCamera({x:2*(event.clientX-rect.left)/rect.width-1,y:1-2*(event.clientY-rect.top)/rect.height},camera);const hit=ray.intersectObjects(scene.children,true).find(hit=>hit.object.parent.visible);if(hit)select(hit.object.parent.name)};
+get('explode').oninput=()=>{for(const id in groups)groups[id].position.set(...parts[id].anchor_mm.map((value,index)=>value+parts[id].explode[index]*get('explode').value/100));resize()};
+get('spin').onclick=()=>{spinning=!spinning;get('spin').classList.toggle('active',spinning)};
+get('reset').onclick=()=>{if(spinning)get('spin').click();get('explode').value=0;get('explode').oninput();for(const id in groups){groups[id].visible=rows[id].firstChild.checked=true;groups[id].rotation.x=0}get('views').firstChild.click();select('CHASSIS_01')};
+get('stats').textContent=`估算轮距 ${report.track_mm.toFixed(2)} mm　 /　 电机尾距 ${report.motor_tail_gap_mm.toFixed(1)} mm　 /　 轮窗最小间隙 ${Math.min(...report.wheel_clearance_mm).toFixed(3)} mm`;
+const delta=report.ground_difference_mm;get('check').innerText=`试模检查 · 尺寸待核实\n${Object.keys(report.intersections_mm3).length} 对零件穿透　/　接地差 ${Math.abs(delta).toFixed(2)} mm\n${delta>0?'滚珠低于驱动轮':delta<0?'驱动轮低于滚珠':'名义共面'}，请复测支撑与轴心高度。`;
+get('count').textContent=Object.keys(parts).length+' 个实例';
+if(report.romeo){
+ const trial=report.romeo;
+ get('check').innerText+=`\nRomeo 虚拟孔距 ${trial.trial_pitch_mm.join(' × ')} mm\n柱高 ${trial.origin_mm[2]} mm · 实物未核验`;
+ const toggle=document.createElement('button');toggle.textContent='显示 / 隐藏主控';get('views').append(toggle);
+ toggle.onclick=()=>{const show=!groups.ROMEO_TRIAL.visible;for(const id in groups)if(/^(ROMEO|POST|UP|LOW)_/.test(id))groups[id].visible=rows[id].firstChild.checked=show};
+}
+for(const [label,sign] of [['轮内侧',-1],['轮外侧',1]]){
+ const button=document.createElement('button');button.textContent=label;get('views').append(button);
+ button.onclick=()=>{get('reset').click();for(const id in groups)groups[id].visible=rows[id].firstChild.checked=id==='WHEEL_R';controls.target.set(...parts.WHEEL_R.anchor_mm);camera.position.set(240*sign,-55,42).add(controls.target);camera.zoom=3.1;controls.update();select('WHEEL_R')};
+}
+if(report.encoders){
+ const failed=Object.values(report.encoders).some(item=>item.status==='INTERFERENCE');
+ get('check').innerText=`SEN0116 · ${failed?'检测到干涉':'试装待核'}\n码格扫掠间隙 L / R（mm）\n${report.encoders.L.cell_sweep_clearance_mm} / ${report.encoders.R.cell_sweep_clearance_mm}\n光学对准未验证\n`+get('check').innerText;
+ const markers=new THREE.Group();scene.add(markers);markers.visible=false;
+ for(const [side,vertices,faces] of report.collision_overlay){
+  const geometry=new THREE.BufferGeometry();geometry.setAttribute('position',new THREE.Float32BufferAttribute(vertices.flat(),3));geometry.setIndex(faces.flat());
+  const marker=new THREE.Mesh(geometry,new THREE.MeshBasicMaterial({color:0xff4022,side:THREE.DoubleSide,depthTest:false}));
+  marker.raycast=()=>{};marker.renderOrder=10;markers.add(marker);
+ }
+ const button=document.createElement('button');button.textContent=failed?'编码器干涉':'编码器';get('views').append(button);
+ button.onclick=()=>{get('reset').click();for(const id in groups)groups[id].visible=rows[id].firstChild.checked=id.startsWith('ENC_');markers.visible=true;camera.position.set(25,-100,230);controls.target.set(0,0,-2);camera.zoom=1.9;controls.update();select('ENC_R')};
+ for(const id of ['reset','explode','spin','list','views'])get(id).addEventListener(id==='explode'?'input':'click',event=>{if(event.target!==button)markers.visible=false});
+}
+get('reset').click();
+if(report.romeo?.motor_socket_overlap_mm3 && Object.values(report.romeo.motor_socket_overlap_mm3).some(value=>value>0)){
+ get('check').innerText='主控板背面与电机插座干涉\n'+get('check').innerText;
+ camera.position.set(70,-230,137);controls.target.set(0,0,4);controls.update();select('ROMEO_TRIAL');
+}else if(report.encoders){camera.position.set(80,-150,-285);controls.target.set(0,0,0);controls.update();select('ENC_R')}
+function draw(){requestAnimationFrame(draw);if(spinning)for(const id of ['WHEEL_L','WHEEL_R'])groups[id].rotation.x-=.018;controls.update();renderer.render(scene,camera)}draw();
+</script></html>

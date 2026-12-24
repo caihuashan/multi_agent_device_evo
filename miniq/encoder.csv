@@ -1,0 +1,10 @@
+参数ID,初始值,实测值,初始值依据,说明
+encoder.pcb,1,,试模假设,板厚 mm
+encoder.pitch,18,,试配假设,共用电机压架孔距 mm
+encoder.hole,2.4,,照片估算,安装孔直径 mm
+encoder.width,23.4,,照片估算,接头侧宽度 mm
+encoder.tail,13,,照片估算,孔轴到内侧端 mm
+encoder.nose,17,,照片估算,孔轴到探头端 mm
+encoder.tongue,16,,照片估算,探头侧宽度 mm
+encoder.socket,6,,试模假设,板底接头高度 mm
+encoder.sensor,1.6,,试模假设,探头高度 mm

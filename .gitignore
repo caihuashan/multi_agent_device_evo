@@ -1,1 +1,18 @@
+# Local environments and caches
 __pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+node_modules/
+.DS_Store
+.env
+.env.*
+!.env.example
+/.aws/
+
+# Generated simulation and CAD outputs
+*.stl
+MUJOCO_LOG.TXT
+/miniq/out/

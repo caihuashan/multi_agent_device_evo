@@ -1,0 +1,20 @@
+参数ID,初始值,实测值,初始值依据,说明
+romeo.width,47,,工程图,外形 X
+romeo.depth,38.5,,工程图,外形 Y
+romeo.pcb,1.6,,前期资料待核版本,板厚
+romeo.pitch_x,38,,工程图,原厂 AB 不改写
+romeo.pitch_y,31.5,,工程图,原厂 BC 不改写
+romeo.hole,3.4,,试模假设,PCB 三孔直径；根表实测优先
+romeo.edge_x,5.5,,图像估算,原 A 距左边
+romeo.edge_y,3.5,,图像估算,原 A 距下边
+romeo.bottom,3.5,,试模假设,背面高件包络
+romeo.terminal,10,,试模假设,接线端子高
+romeo.usb_height,3.2,,试模假设,USB 外壳高度
+romeo.plug_height,9,,试模假设,USB 插头包络高度
+romeo.plug_width,14,,试模假设,USB 插头包络宽度
+mount.height,30,,候选设计,双通尼龙柱高度
+mount.od,5.5,,候选设计,柱体直径
+mount.length,6,,候选设计,上下螺丝头下长度
+mount.head,5.5,,试模假设,盘头直径
+mount.cap,2,,试模假设,盘头高度
+mount.pitch,0.5,,候选设计,M3 配对螺距
